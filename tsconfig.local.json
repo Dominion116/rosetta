@@ -1,0 +1,13 @@
+{
+  "//": "Local typecheck only (see CLAUDE.md): nothing is installed in this repo, so React's types resolve read-only from ../tamga. Run: node ../tamga/node_modules/typescript/bin/tsc -p tsconfig.local.json. Vercel uses tsconfig.json.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "react": ["../tamga/node_modules/@types/react/index.d.ts"],
+      "react/*": ["../tamga/node_modules/@types/react/*"],
+      "react-dom": ["../tamga/node_modules/@types/react-dom/index.d.ts"],
+      "react-dom/*": ["../tamga/node_modules/@types/react-dom/*"]
+    }
+  },
+  "include": ["src"]
+}

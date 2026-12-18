@@ -1,0 +1,136 @@
+/* Rosetta design tokens. Built from 71UI (design.md) with the UI sample's pale stone,
+   architectural corners and pastel colour blocks. Colour is reserved for the four
+   evidence levels (PRD 5.2). Components never use raw hex values: only these variables. */
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals */
+  --color-canvas: #ffffff;
+  --color-stone: #edf0f3; /* page and hero background, the sample's pale stone */
+  --color-surface: #f6f7f8;
+  --color-surface-2: #e6e9ed;
+  --color-hairline: #dce0e5;
+  --color-hairline-strong: #c5cbd2;
+  --color-ink-strong: #1c1d1f; /* 16.2:1 on stone */
+  --color-ink: #333538; /* 11.3:1 on stone */
+  --color-ink-subtle: #5c6066; /* 5.5:1 on stone, 6.3:1 on canvas */
+  --color-ink-dim: #7e8288; /* large text only: 3.4:1 on stone */
+  --color-control-border: #858a91; /* 3.4:1 on canvas */
+
+  /* The one filled action colour */
+  --color-inverse: #2a2b2e;
+  --color-inverse-hover: #111214;
+  --color-on-inverse: #ffffff; /* 14.6:1 */
+  --color-focus: #1c1d1f;
+
+  /* Evidence levels. Fill = block colour, strong = bytes and marks, ink = text on fill */
+  --ev-proven: #8fdda8;
+  --ev-proven-strong: #1f9d55;
+  --ev-proven-ink: #0b4d24;
+  --ev-anchored: #8dd3fb;
+  --ev-anchored-strong: #1c8ad1;
+  --ev-anchored-ink: #0a4466;
+  --ev-consistent: #fcc46a;
+  --ev-consistent-strong: #d98e0b;
+  --ev-consistent-ink: #5e3b00;
+  --ev-unexplained: #f6a49a;
+  --ev-unexplained-strong: #d9483b;
+  --ev-unexplained-ink: #7a1a10;
+
+  /* Evidence as text, for large type (≥ 24px) on stone: all ≥ 3.5:1 */
+  --ev-proven-text: #18804a;
+  --ev-anchored-text: #1773ae;
+  --ev-consistent-text: #a86a00;
+  --ev-unexplained-text: #c23a2e;
+
+  /* Dark band */
+  --color-band: #1c1d1f;
+  --color-on-band: #f2f3f5;
+  --color-on-band-subtle: #a3a7ad; /* 7.6:1 on band */
+  --color-band-hairline: rgb(255 255 255 / 0.12);
+
+  /* Type */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --text-display: clamp(2.75rem, 1.6rem + 3.8vw, 4.5rem); /* 44 → 72 */
+  --text-display-md: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem); /* 36 → 56 */
+  --text-headline: clamp(1.75rem, 1.4rem + 1vw, 2rem); /* 28 → 32 */
+  --text-statement: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem); /* 24 → 36 */
+  --text-title-lg: 1.5rem;
+  --text-title: 1.25rem;
+  --text-title-sm: 1rem;
+  --text-body-lg: 1.125rem;
+  --text-body: 1rem;
+  --text-body-sm: 0.875rem;
+  --text-label: 0.8125rem;
+  --text-caption: 0.75rem;
+  --text-eyebrow: 0.6875rem;
+
+  /* Spacing: 4px scale */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 40px;
+  --space-4xl: 48px;
+  --space-5xl: 64px;
+  --space-6xl: 96px;
+  --space-7xl: 128px;
+  --container: 1280px;
+  --measure: 680px;
+  --gutter: 16px;
+  --section-gap: var(--space-5xl);
+
+  /* Radius: architectural personality */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  /* Elevation */
+  --shadow-ring: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 2px 4px 0 rgb(0 0 0 / 0.04);
+  --shadow-md: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 1px -0.5px rgb(0 0 0 / 0.06), 0 3px 3px -1.5px rgb(0 0 0 / 0.06),
+    0 6px 6px -3px rgb(0 0 0 / 0.06), 0 12px 12px -6px rgb(0 0 0 / 0.06), 0 24px 24px -12px rgb(0 0 0 / 0.06);
+
+  /* Layers */
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-dropdown: 60;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-press: 160ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --dur-enter: 400ms;
+  --dur-hero: 700ms;
+
+  --nav-height: 64px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 32px;
+    --section-gap: var(--space-6xl);
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 40px;
+    --section-gap: var(--space-7xl);
+  }
+}
