@@ -85,6 +85,7 @@ export function Prepare({
           <p className="muted">The SPC files are downloaded at runtime from their source repository. Check your connection and try again.</p>
           <div className="export-row">
             <button type="button" className="btn btn--primary" onClick={onRetry} disabled={busy}>
+              {busy && <span className="spinner" aria-hidden="true" />}
               {busy ? "Loading…" : "Try again"}
             </button>
             <button type="button" className="btn btn--secondary" onClick={onBack}>
@@ -102,9 +103,10 @@ export function Prepare({
         <button type="button" className="btn btn--ghost btn--sm app-back" onClick={onBack}>
           ← Back to start
         </button>
-        <section className="panel" role="status">
+        <section className="panel loading-panel" role="status" aria-live="polite">
+          <span className="spinner spinner--lg" aria-hidden="true" />
           <h1 className="headline">Loading the example files…</h1>
-          <p className="muted">Downloading the 7 SPC files and checking every byte with the RDL engine.</p>
+          <p className="muted">Running the analysers and preparing the digest. This can take a moment on a slow connection.</p>
         </section>
       </div>
     );
@@ -183,9 +185,15 @@ export function Prepare({
               <label className="field">
                 <span className="field__label">Value</span>
                 <input
+                  id="known-value"
                   className="input mono"
                   value={value}
-                  onChange={(e) => setValue(e.target.value)}
+                  aria-invalid={knownError ? true : undefined}
+                  aria-describedby={knownError ? "known-value-error" : undefined}
+                  onChange={(e) => {
+                    setValue(e.target.value);
+                    if (knownError) setKnownError("");
+                  }}
                   placeholder="23.41"
                   inputMode="text"
                 />
@@ -209,7 +217,7 @@ export function Prepare({
               </button>
             </form>
             {knownError && (
-              <p className="field__error" role="alert">
+              <p id="known-value-error" className="field__error" role="alert">
                 {knownError}
               </p>
             )}
@@ -328,6 +336,7 @@ export function Prepare({
 
           <div className="prepare-actions">
             <button type="button" className="btn btn--primary btn--lg" onClick={onStart} disabled={busy}>
+              {busy && <span className="spinner" aria-hidden="true" />}
               {busy ? "Running the engine…" : "Start the run"}
             </button>
             <p className="muted prepare-actions__hint">12 rounds at most. You can stop at any time and keep the best description so far.</p>

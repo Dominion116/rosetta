@@ -164,6 +164,14 @@ Added three pages to the site: a three-column documentation page at `/docs`
 `/privacy` page and a `/terms` page. Linked them from the navigation, footer
 and README, and added Vercel rewrites for the new routes.
 
+## 19 December 2026: Launch checklist
+
+Added a custom 404 page, per-route titles and descriptions, Open Graph and
+Twitter metadata with a 1200×630 OG image, a full favicon set and web
+manifest, `robots.txt`, `sitemap.xml`, hero CTAs above the fold, a sticky
+mobile CTA, loading states and form error states. Re-audited all routes at
+320–1440 px with no horizontal overflow.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |

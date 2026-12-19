@@ -124,7 +124,7 @@ export function Nav() {
     <header ref={barRef} className="nav" data-scrolled={scrolled || mobileOpen}>
       <div className="container nav__inner">
         <a href="/" className="wordmark" aria-label="Rosetta, home">
-          <img className="wordmark__mark" src="/logo.svg" alt="" width={26} height={26} />
+          <img className="wordmark__mark" src="/logo.svg" alt="Rosetta logo" width={26} height={26} />
           Rosetta
         </a>
 
