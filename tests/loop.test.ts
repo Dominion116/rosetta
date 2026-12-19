@@ -130,6 +130,21 @@ describe("proposal loop", () => {
     });
     expect(result.stopped).toBe("model_unavailable");
     expect(result.rounds[0]?.result).toBe("Model unavailable");
+    expect(result.figures.heldOut).toBe("waiting");
+  });
+
+  it("treats unusable model output as a rejected round and retries until no progress", async () => {
+    const result = await runLoop({
+      files: format.files,
+      propose: async () => {
+        const error = new Error("Nexus Auto did not return a usable patch.") as Error & { code: string };
+        error.code = "bad_model_output";
+        throw error;
+      },
+    });
+    expect(result.stopped).toBe("no_progress");
+    expect(result.rounds).toHaveLength(3);
+    expect(result.rounds[0]?.result).toBe("Reply was not a usable patch");
   });
 });
 
