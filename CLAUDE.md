@@ -60,7 +60,8 @@ Ask these when they block work, not all at once.
 ## Working rules on this computer
 
 - **Owner rule, 18 Dec: never build or run a server locally. The only local check is the typecheck below. Vercel does builds and previews.**
-- **The computer is slow and has nearly crashed.** Never run `npm install`, builds, dev servers, previews, test runners or Playwright locally unless the owner agrees for that specific command. Builds run on Vercel. Tests and the benchmark run in GitHub Actions.
+- **Owner decision, 19 Dec: work runs in GitHub Codespaces**, set up as in the Anceps repo (`.devcontainer/devcontainer.json`). Installs, builds, tests and dev servers belong there, never on this PC. Nexus and Claude Code are installed by `.devcontainer/setup.sh`, and `nexus login` is done by hand in the Codespace. The Fireworks platform key is a Codespaces secret named `FIREWORKS_API_KEY`: never ask for it in chat and never commit, log or show it. The `codespace` scope is already on the `gh` token.
+- **The computer is slow and has nearly crashed.** Never run `npm install`, builds, dev servers, previews, test runners or Playwright locally. In a Codespace they are fine. Tests and the benchmark may also run in GitHub Actions.
 - If the owner allows a local install, first reuse packages from sibling projects in `C:\Users\USER\mynuclearcode\*\node_modules` with their full dependency trees, add them to `package.json` at the copied versions, and only then download what is missing with `npm install --prefer-offline`. Report what was copied and what was downloaded.
 - Versions known to exist in sibling projects: Vite 8.3.6, React 19.3.1, TypeScript 5.9.3, zod 4.6.7, vitest 4.1.9 (all in `../tamga/node_modules`). Do not guess version numbers.
 - A light typecheck is allowed: `node ../tamga/node_modules/typescript/bin/tsc -p <tsconfig> --noEmit`.

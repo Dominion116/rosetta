@@ -1,0 +1,20 @@
+{
+  "name": "Rosetta",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "secrets": {
+    "FIREWORKS_API_KEY": {
+      "description": "Fireworks platform key (fw_...) for the app's calls to Nexus Auto. Optional until the proposal loop exists. Never committed, logged or shown."
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [5173],
+  "portsAttributes": { "5173": { "label": "Vite dev server" } },
+  "customizations": {
+    "vscode": { "extensions": ["anthropic.claude-code"] }
+  },
+  "hostRequirements": { "cpus": 2 }
+}
