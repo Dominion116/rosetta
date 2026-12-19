@@ -196,6 +196,20 @@ mobile CTA, loading states and form error states. Re-audited all routes at
   `rate_limited` (429) with `Retry-After`. Tested with a mock upstream.
 - Scanned all 39 commits and tracked files for secret-like strings: 0 matches.
 
+## 19 December 2026: Benchmark rerun and repository visibility
+
+- Reran the PRD 13.2 benchmark against production `/api/propose` after the
+  rate-limit change. Analysers only decoded both level 1 formats. Nexus Auto
+  decoded both level 1 formats and `level2a-21`, and failed `level2b-31` on
+  this run (two unusable replies, one overrunning patch), `level3a-41`
+  (three unusable replies) and `level3b-51` (padding mismatch and unusable
+  replies). The earlier run decoded `level2b-31` with wrong root borders, so
+  results vary between runs. README and `bench/results/latest.json` updated.
+- Attempted to make the GitHub repository public with the Codespace `gh`
+  token; GitHub returned 403 / 401 because the token lacks admin permission.
+  The repository remains private until the owner changes visibility in
+  GitHub Settings or provides a token with admin rights.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
