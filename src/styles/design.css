@@ -214,16 +214,29 @@
 }
 .ds-space li {
   display: grid;
-  grid-template-columns: 120px 56px 1fr;
+  grid-template-columns: 92px 40px minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-xs);
   font-size: var(--text-caption);
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .ds-space li {
+    grid-template-columns: 120px 56px minmax(0, 1fr);
+    gap: var(--space-md);
+  }
 }
 .ds-space__bar {
   display: block;
   height: 12px;
+  max-width: 100%;
   background: var(--ev-anchored);
   border-radius: 1px;
+}
+.ds-space__token,
+.ds-space__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ds-shapes {

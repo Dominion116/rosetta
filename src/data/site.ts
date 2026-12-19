@@ -29,6 +29,7 @@ export const NAV: NavEntry[] = [
     ],
   },
   { label: "Nexus", href: "/#nexus" },
+  { label: "Workbench", href: "/app" },
 ];
 
 export type EvidenceKey = "proven" | "anchored" | "consistent" | "unexplained";

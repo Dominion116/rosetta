@@ -24,6 +24,10 @@ export function Hero() {
             <a href="/#how" className="link">
               See how it works
             </a>
+            <br />
+            <a href="/app" className="btn btn--primary btn--sm hero__cta">
+              Try an example
+            </a>
           </p>
         </div>
       </div>

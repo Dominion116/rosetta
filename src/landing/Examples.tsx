@@ -1,7 +1,9 @@
 import type { EvidenceKey } from "../data/site";
+import { ArrowRight } from "../components/Icons";
 
-const SETS: { name: string; files: string; kind: string; note: string; bar: [EvidenceKey, number][] }[] = [
+const SETS: { id: string; name: string; files: string; kind: string; note: string; bar: [EvidenceKey, number][] }[] = [
   {
+    id: "spc",
     name: "Galactic SPC spectra",
     files: "7 files",
     kind: "Real",
@@ -9,15 +11,17 @@ const SETS: { name: string; files: string; kind: string; note: string; bar: [Evi
     bar: [["consistent", 8], ["proven", 6], ["anchored", 10], ["consistent", 20], ["anchored", 40], ["consistent", 16]],
   },
   {
+    id: "logger",
     name: "Data logger",
-    files: "",
+    files: "5 files",
     kind: "Generated, level 1",
     note: "A format made up for the benchmark: a header, a record count, fixed records and a checksum. No model has seen it.",
     bar: [["consistent", 10], ["proven", 6], ["consistent", 14], ["anchored", 50], ["proven", 8]],
   },
   {
+    id: "export",
     name: "Instrument export",
-    files: "",
+    files: "5 files",
     kind: "Generated, level 2",
     note: "Another made-up format, with a length-prefixed name and a calibration table before the readings.",
     bar: [["consistent", 8], ["proven", 8], ["consistent", 12], ["anchored", 18], ["consistent", 30], ["unexplained", 8], ["proven", 6]],
@@ -39,22 +43,25 @@ export function Examples() {
         </div>
         <ul className="examples">
           {SETS.map((s) => (
-            <li key={s.name} className="example">
-              <div className="example__top">
-                <span className="badge">{s.kind}</span>
-                {s.files && <span className="mono tnum muted example__files">{s.files}</span>}
-              </div>
-              <h3 className="example__name">{s.name}</h3>
-              <p className="example__note">{s.note}</p>
-              <div className="example__bar" aria-hidden="true">
-                {s.bar.map(([ev, w], i) => (
-                  <span key={i} className={`ev pat ev--${ev}`} style={{ flexGrow: w }} />
-                ))}
-              </div>
-              <p className="example__status">
-                <span className="status-dot" aria-hidden="true" />
-                Opens in the workbench, which is being built now
-              </p>
+            <li key={s.id}>
+              <a className="example example--link" href={`/app?example=${s.id}`}>
+                <div className="example__top">
+                  <span className="badge">{s.kind}</span>
+                  {s.files && <span className="mono tnum muted example__files">{s.files}</span>}
+                </div>
+                <h3 className="example__name">{s.name}</h3>
+                <p className="example__note">{s.note}</p>
+                <div className="example__bar" aria-hidden="true">
+                  {s.bar.map(([ev, w], i) => (
+                    <span key={i} className={`ev pat ev--${ev}`} style={{ flexGrow: w }} />
+                  ))}
+                </div>
+                <p className="example__status example__status--go">
+                  <span className="status-dot" aria-hidden="true" />
+                  Open in the workbench
+                  <ArrowRight size={14} className="example__arrow" />
+                </p>
+              </a>
             </li>
           ))}
         </ul>

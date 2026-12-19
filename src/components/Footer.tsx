@@ -19,6 +19,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Project",
     links: [
+      { label: "Open the workbench", href: "/app" },
       { label: "Design system", href: "/design" },
       { label: "Fireworks Nexus", href: "https://fireworks.ai" },
     ],
