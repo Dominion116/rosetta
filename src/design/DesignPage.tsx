@@ -328,6 +328,7 @@ export function DesignPage() {
                   Open group
                 </span>
                 <a href="/" className="wordmark">
+                  <img className="wordmark__mark" src="/logo.svg" alt="" width={26} height={26} />
                   Rosetta
                 </a>
               </div>

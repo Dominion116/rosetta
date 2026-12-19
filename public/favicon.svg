@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="#2A2B2E"/><text x="16" y="22" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="500" fill="#FFFFFF">R</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Rosetta concept 2: byte monogram R">
+  <defs>
+    <pattern id="c2-cross" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="10" height="10" fill="#F6A49A"/>
+      <rect width="2" height="10" fill="#D9483B" opacity="0.55"/>
+      <rect width="10" height="2" fill="#D9483B" opacity="0.35"/>
+    </pattern>
+    <pattern id="c2-stripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(135)">
+      <rect width="12" height="12" fill="#FCC46A"/>
+      <rect width="4" height="12" fill="#FFFFFF" opacity="0.42"/>
+    </pattern>
+    <pattern id="c2-dots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#8DD3FB"/>
+      <circle cx="3" cy="3" r="1.6" fill="#0A4466" opacity="0.55"/>
+    </pattern>
+  </defs>
+  <rect x="2" y="2" width="508" height="508" rx="30" fill="#FFFFFF" stroke="#C5CBD2" stroke-width="4"/>
+  <rect x="100" y="100" width="64" height="64" rx="7" fill="#8FDDA8"/>
+  <rect x="100" y="172" width="64" height="64" rx="7" fill="url(#c2-dots)"/>
+  <rect x="100" y="172" width="64" height="64" rx="7" fill="none" stroke="#0A4466" stroke-opacity="0.55" stroke-width="3" stroke-dasharray="3 6"/>
+  <rect x="100" y="244" width="64" height="64" rx="7" fill="url(#c2-stripes)"/>
+  <rect x="100" y="316" width="64" height="64" rx="7" fill="url(#c2-cross)"/>
+  <path d="M164 132 H356 V228 H164" fill="none" stroke="#1C1D1F" stroke-width="64" stroke-linejoin="miter"/>
+  <path d="M248 248 L388 416" fill="none" stroke="#1C1D1F" stroke-width="64" stroke-linecap="butt"/>
+</svg>

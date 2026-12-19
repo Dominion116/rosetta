@@ -148,6 +148,15 @@ cap.
   checksum; anonymous struct wrappers in patches are flattened; analysers
   exclude trailing checksum bytes from record and count detection.
 
+## 19 December 2026: Logo
+
+Three logo concepts were designed as SVG and rendered to PNG using the
+evidence palette and patterns. The owner chose **Byte Monogram** (a blocky R
+whose stem is four bytes turning from unexplained to proven). It replaced
+`public/favicon.svg`, was added as `public/logo.svg`, and now appears in the
+navigation, footer, design-system wordmark and README header. The other
+concepts were deleted; the chosen sheet stays in `docs/logo/byte-monogram.png`.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
