@@ -4,6 +4,23 @@
   box-sizing: border-box;
 }
 
+/* No visible scrollbars anywhere in the UI. Content still scrolls normally. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 /* Components set their own display, so the hidden attribute must win. */
 [hidden] {
   display: none !important;
@@ -57,7 +74,9 @@ button {
   color: inherit;
 }
 img,
-svg {
+svg,
+video,
+canvas {
   display: block;
   max-width: 100%;
 }

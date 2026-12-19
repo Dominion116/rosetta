@@ -55,8 +55,29 @@ are therefore billed to the Fireworks platform account and are not covered by
 the Nexus Pass. The platform account needs its own small balance or spending
 cap.
 
+## 19 December 2026: Phase B UI
+
+**Coding agent connection.** Same session (`80ab4c60`), still served by
+`deepseek-v4p1-flash-1214-ultrafast` for every call.
+
+**Tasks in this session:**
+
+- Built the full flow on typed mock runs (`src/mock/`): Start, Prepare,
+  Workbench (virtualised keyboard hex view, three linked registers, file list,
+  rounds list and model trail, header figures), Result (four figures, table,
+  chart, weak or ambiguous fields, CSV and JSON export).
+- Designed every PRD 9.4 state: no progress, likely compressed or encrypted,
+  files look unrelated, model unavailable (with a recorded run clearly labelled),
+  and budget used up. Each is reachable from Prepare's state preview.
+- Added the three example sets and the custom-file drop zone with validation.
+- Fixed landing page responsiveness across 320 to 1440 px, removed horizontal
+  overflow, and hid scrollbars everywhere while keeping content scrollable.
+- Checked with Chromium at 320, 360, 375, 414, 480, 640, 768, 1024, 1280 and
+  1440 px: no horizontal page overflow on `/`, `/design` or `/app`; full flow,
+  states, keyboard hex navigation and downloads exercised with no console errors.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
 |---|---|---|---|
-| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (all calls) | Phase A: `api/propose.ts`, `docs/nexus.md`, Vercel deploy and live test call |
+| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (all calls) | Phase A (`api/propose.ts`, Vercel deploy, live test call) and Phase B (mock runs, full workbench UI, responsive landing fixes) |

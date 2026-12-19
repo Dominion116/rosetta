@@ -150,7 +150,7 @@ export function Nav() {
         </nav>
 
         <div className="nav__end">
-          <a href="/#examples" className="btn btn--primary btn--sm nav__cta">
+          <a href="/app" className="btn btn--primary btn--sm nav__cta">
             Try an example
           </a>
           <button
@@ -189,7 +189,7 @@ export function Nav() {
             </a>
           </li>
           <li className="mnav__cta">
-            <a href="/#examples" className="btn btn--primary btn--lg" onClick={closeAll}>
+            <a href="/app" className="btn btn--primary btn--lg" onClick={closeAll}>
               Try an example
             </a>
           </li>

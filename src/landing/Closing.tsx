@@ -37,7 +37,7 @@ export function Closing() {
         </h2>
         <div className="closing__side">
           <p className="lede">Bring three to ten of them, and a value or two you remember. Rosetta does the rest, and shows its working.</p>
-          <a href="/#examples" className="btn btn--primary btn--lg">
+          <a href="/app" className="btn btn--primary btn--lg">
             Try an example
           </a>
         </div>
