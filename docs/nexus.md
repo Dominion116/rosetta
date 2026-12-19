@@ -46,14 +46,15 @@ The PRD, handover and SPC ground-truth notes were drafted with Claude on 16 to
   tokens in 1853 ms. The function returned one valid patch, so the schema
   validation, upstream call and response shape all work on Vercel.
 
-**Cost question (PRD 11.2).** Answered from the Fireworks Nexus documentation
-and the plans page: Nexus and the Fireworks platform use separate accounts and
-billing. A Fireworks platform key (`fw_...`) does not carry a Nexus plan, and
-Nexus Pro included usage counts turns that run through the Nexus harnesses,
-not calls an application makes with a platform key. Calls from `api/propose`
-are therefore billed to the Fireworks platform account and are not covered by
-the Nexus Pass. The platform account needs its own small balance or spending
-cap.
+**Cost question (PRD 11.2).** Corrected 19 December 2026. The earlier text
+here was inferred from the Fireworks Nexus documentation and the plans page,
+and it turned out to be wrong in practice. The key stored in Vercel's
+`FIREWORKS_API_KEY` is a Nexus Pro key from the buildathon pass, not a
+Fireworks platform key. Calls from `api/propose` to Nexus Auto
+(`model: "auto"`) work on it, and in practice they draw on the same Nexus Pro
+allowance as the coding agent. That is what happened in our tests; it is not a
+claim that Fireworks has approved this use. Keep the per-visitor rate limit and
+the output cap in place so app calls stay within the allowance.
 
 ## 19 December 2026: Phase B UI
 

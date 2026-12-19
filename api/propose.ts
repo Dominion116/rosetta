@@ -91,7 +91,7 @@ function fail(status: number, code: ErrorCode, message: string, headers: Record<
 }
 
 // Best-effort per-visitor limit. A stateless serverless instance keeps this in memory,
-// so the real ceiling is still the spending cap on the Fireworks account (PRD 12).
+// so the real ceiling is still the Nexus Pro allowance shared with the coding agent.
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 40;
 const rateBuckets = new Map<string, number[]>();

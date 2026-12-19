@@ -427,7 +427,7 @@ PROPOSE_URL=https://rosetta-lake.vercel.app/api/propose npm run bench:level1`}</
           <section id="privacy" className="docs-section">
             <h2 className="headline">Privacy and cost</h2>
             <p>
-              Original files never leave the browser. Up to 4 KB of hex excerpts per round, with findings, field names and the user's note, are sent to the model. The server stores nothing. Nexus and the Fireworks platform have separate accounts and billing; a platform key does not carry a Nexus plan, so app calls are billed to the Fireworks platform account.
+              Original files never leave the browser. Up to 4 KB of hex excerpts per round, with findings, field names and the user's note, are sent to the model. The server stores nothing. The key in Vercel's `FIREWORKS_API_KEY` is a Nexus Pro key from the buildathon pass; in practice app calls worked on it and draw on the same Nexus Pro allowance as the coding agent. Fireworks has not approved this use; keep the rate limit and output cap in place.
             </p>
             <p>
               See the <a className="link" href="/privacy">Privacy page</a> and <a className="link" href="/terms">Terms of Service</a> for the full plain-language text.
