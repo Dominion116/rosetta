@@ -84,8 +84,9 @@ function encodeChecksum(
 ): void {
   const size = checksumBytes(node.algorithm);
   const encoding = node.encoding ?? (size === 4 ? `u32${endian}` : size === 2 ? `u16${endian}` : "u8");
+  const checksumOffset = layout.get(decoded)?.offset ?? out.length;
   const from = rangeOffset(node.from, 0, layout, parent);
-  const to = node.to === undefined || node.to === "self" || node.to === node.name ? layout.get(decoded)?.offset ?? out.length : rangeOffset(node.to, out.length, layout, parent);
+  const to = node.to === undefined || node.to === "self" || node.to === node.name ? checksumOffset : rangeOffset(node.to, checksumOffset, layout, parent, checksumOffset);
   const computed = computeChecksum(node.algorithm, Uint8Array.from(out.slice(from, to)));
   const encEndian: Endian = encoding.endsWith("be") ? "be" : "le";
   writeInt(out, BigInt(computed), size * 8, encEndian);
@@ -96,14 +97,19 @@ function rangeOffset(
   fallback: number,
   layout: Map<DecodedNode, Layout>,
   parent: DecodedContainer | null,
+  checksumOffset?: number,
 ): number {
-  if (ref === undefined || ref === "start") return fallback;
+  if (ref === undefined) return fallback;
+  if (ref === "start") return 0;
   if (typeof ref === "number") return ref;
   if (ref === "self") return fallback;
   if (parent) {
     const target = findChild(parent, ref);
     const l = target ? layout.get(target) : undefined;
-    if (l) return l.offset;
+    if (l) {
+      if (checksumOffset !== undefined && l.offset + l.size === checksumOffset) return l.offset + l.size;
+      return l.offset;
+    }
   }
   return fallback;
 }

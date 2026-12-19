@@ -98,7 +98,13 @@ function applyOp(rdl: Rdl, op: PatchOp): Rdl {
 
   if (op.op === "replace" || op.op === "split") {
     const located = locate(root, op.target);
-    const fields = op.fields ?? (op.node ? [op.node] : null);
+    let fields = op.fields ?? (op.node ? [op.node] : null);
+    if (fields && fields.length === 1) {
+      const only = fields[0] as Record<string, unknown>;
+      if (only.type === "struct" && !only.name && Array.isArray(only.fields)) {
+        fields = only.fields as Node[];
+      }
+    }
     if (!fields || fields.length === 0) throw new RdlError(`${op.op} needs a non-empty fields array or a node`);
     if (located) {
       located.parent.fields.splice(located.index, 1, ...(fields as Node[]));
