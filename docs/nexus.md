@@ -207,8 +207,8 @@ mobile CTA, loading states and form error states. Re-audited all routes at
   results vary between runs. README and `bench/results/latest.json` updated.
 - Attempted to make the GitHub repository public with the Codespace `gh`
   token; GitHub returned 403 / 401 because the token lacks admin permission.
-  The repository remains private until the owner changes visibility in
-  GitHub Settings or provides a token with admin rights.
+  The owner changed the repository visibility to public on 19 December 2026;
+  unauthenticated access to the repository page, README and CI badge returns 200.
 
 ## Model trail
 

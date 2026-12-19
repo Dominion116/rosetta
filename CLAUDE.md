@@ -12,12 +12,12 @@ The project has nothing to do with Tamga or any other folder in `mynuclearcode`,
 
 ## State on 19 December 2026
 
-- **Live:** https://rosetta-lake.vercel.app (landing `/`, workbench `/app`, docs `/docs`, design `/design`, privacy `/privacy`, terms `/terms`). The Vercel URL is set as the repository website. The GitHub repository `Dominion116/rosetta` is still private; it must be made public in phase E before submitting.
+- **Live:** https://rosetta-lake.vercel.app (landing `/`, workbench `/app`, docs `/docs`, design `/design`, privacy `/privacy`, terms `/terms`). The Vercel URL is set as the repository website. The GitHub repository `Dominion116/rosetta` is public (changed by the owner on 19 December 2026).
 - **Done:** Phase A setup, Phase B UI, Phase C engine and Phase D loop. The Nexus connection was confirmed on 19 December: `nexus claude status` shows connection on and model `auto`; `nexus claude usage` lists session `80ab4c60`, served by `deepseek-v4p1-flash-1214-ultrafast`.
 - **Also done:** Byte Monogram logo across favicon, nav, footer and README; docs, privacy and terms pages; launch checklist (custom 404, per-route meta title/description, OG image, favicon set, robots.txt, sitemap.xml, hero CTA above the fold, sticky mobile CTA, loading and form error states); MIT `LICENSE`; README with SPC credit and AI assistance section; best-effort per-visitor rate limit on `/api/propose` (40 requests per 10 minutes); git history secret scan (0 matches).
 - **Benchmark (PRD 13.2), 19 Dec:** 6 generated formats (2 per level), 5 files each with one held out, each run with analysers only and with Nexus Auto. Latest rerun (17:12 UTC): analysers only decoded both level 1 formats; Nexus Auto decoded both level 1 formats and `level2a-21` (3 of 6), with 0 proven-wrong fields; neither decoded level 3. An earlier run decoded `level2b-31` too, so results vary by run. Results and failures are in README and `bench/results/latest.json`.
 - **SPC sample files:** fetched at runtime and in tests from `rohanisaac/spc` (GPL-3.0), not committed. This settles open question 1.
-- **Still to do (Phase E):** full 12-format test benchmark if time allows, video with a human speaker (including “My favorite feature about Fireworks Nexus is…”), redacted Nexus dashboard screenshot, make the repository public, submit. Aim Sunday 20 December 18:00 UTC; submissions close Monday 21 December 07:59 UTC. The 20 December 06:00 UTC checkpoint is met: a level 1 format is decoded alone, and level 2 also decoded in the benchmark.
+- **Still to do (Phase E):** full 12-format test benchmark if time allows, video with a human speaker (including “My favorite feature about Fireworks Nexus is…”), redacted Nexus dashboard screenshot, submit. Aim Sunday 20 December 18:00 UTC; submissions close Monday 21 December 07:59 UTC. The 20 December 06:00 UTC checkpoint is met: a level 1 format is decoded alone, and level 2 also decoded in the benchmark.
 
 ## Compressed plan
 
@@ -66,7 +66,7 @@ Ask these when they block work, not all at once.
 - Versions known to exist in sibling projects: Vite 8.3.6, React 19.3.1, TypeScript 5.9.3, zod 4.6.7, vitest 4.1.9 (all in `../tamga/node_modules`). Do not guess version numbers.
 - A light typecheck is allowed: `node ../tamga/node_modules/typescript/bin/tsc -p <tsconfig> --noEmit`.
 - Kaitai Struct's compiler is GPL-3.0-or-later. Use it in CI only, never in the shipped bundle.
-- Git: commit only when the owner asks. Never push to `main`. Work on a named branch, open a pull request, merge it with a merge commit (not squash), then delete the branch locally and on GitHub. The GitHub repository is **private** for now, at the owner's request (18 Dec). The rules require a public repository, so it must be made public in phase E, before submitting.
+- Git: commit only when the owner asks. Never push to `main`. Work on a named branch, open a pull request, merge it with a merge commit (not squash), then delete the branch locally and on GitHub. The GitHub repository is **public** since 19 December 2026, as the submission requires.
 - Use Git Bash for `nexus` commands, because PowerShell breaks the installer.
 
 ## Nexus facts (checked 16 December)
