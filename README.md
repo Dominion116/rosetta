@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/favicon.svg" alt="Rosetta icon" height="72" />
+  <img src="public/logo.svg" alt="Rosetta logo" height="72" />
   <h1>Rosetta</h1>
   <p><em>Unknown file formats, decoded and proven.</em></p>
   <p>

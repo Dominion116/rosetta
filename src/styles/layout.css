@@ -28,6 +28,9 @@
 }
 
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
   font-size: 1.25rem;
   font-weight: 500;
   letter-spacing: -0.03em;
@@ -36,8 +39,18 @@
   line-height: 1;
   padding-block: var(--space-xs);
 }
+.wordmark__mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: var(--radius-sm);
+}
 .wordmark--lg {
   font-size: 1.5rem;
+}
+.wordmark--lg .wordmark__mark {
+  width: 34px;
+  height: 34px;
 }
 
 .nav__desktop {
