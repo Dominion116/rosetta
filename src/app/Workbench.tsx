@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "../hooks/motion";
 import { formatBytes, type MockField, type MockRun } from "../mock";
 import { evidenceByKey } from "../data/site";
@@ -55,11 +55,20 @@ export function Workbench({
   const [playing, setPlaying] = useState(false);
   const [selectedId, setSelectedId] = useState(run.files[0]?.id ?? "");
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
+  const wasLive = useRef(false);
 
   const runKey = `${run.exampleId}|${run.state}|${run.recorded ? "r" : "n"}|${rounds.length}|${run.files.map((f) => f.id).join(",")}`;
 
   useEffect(() => {
     if (live) {
+      wasLive.current = true;
+      setRevealed(rounds.length);
+      setPlaying(false);
+      return;
+    }
+    if (wasLive.current) {
+      // The live loop just finished: show the final state immediately, not a replay.
+      wasLive.current = false;
       setRevealed(rounds.length);
       setPlaying(false);
       return;

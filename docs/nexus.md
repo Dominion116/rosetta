@@ -136,6 +136,18 @@ cap.
   matched the generator's ground truth.
 - `glm-5p3` also served a connectivity check of the updated endpoint.
 
+**Live UI loop (Data logger, production):**
+
+- The Data logger example runs the real loop in the browser: analysers in the
+  Web Worker, real digest, `/api/propose`, engine rebuild checks.
+- Round 1 was rejected with a counterexample at 0x0008 (padding mismatch).
+  Round 2 was accepted: rebuilt 5 / 5, held-out passed, unexplained 0%,
+  proven or anchored 14.5%. Served by `deepseek-v4p1-flash-1214-ultrafast`.
+- Hardening added along the way: empty or invalid model replies become a
+  rejected round and retry; checksum ranges accept a field ending at the
+  checksum; anonymous struct wrappers in patches are flattened; analysers
+  exclude trailing checksum bytes from record and count detection.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
