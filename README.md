@@ -12,7 +12,10 @@
   <p>
     <a href="https://rosetta-lake.vercel.app">Landing</a> ·
     <a href="https://rosetta-lake.vercel.app/app">Workbench</a> ·
+    <a href="https://rosetta-lake.vercel.app/docs">Documentation</a> ·
     <a href="https://rosetta-lake.vercel.app/design">Design system</a> ·
+    <a href="https://rosetta-lake.vercel.app/privacy">Privacy</a> ·
+    <a href="https://rosetta-lake.vercel.app/terms">Terms</a> ·
     <a href="docs/nexus.md">Nexus log</a> ·
     <a href="prd.md">PRD</a>
   </p>

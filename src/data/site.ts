@@ -29,6 +29,7 @@ export const NAV: NavEntry[] = [
     ],
   },
   { label: "Nexus", href: "/#nexus" },
+  { label: "Docs", href: "/docs" },
   { label: "Workbench", href: "/app" },
 ];
 

@@ -20,7 +20,10 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
     title: "Project",
     links: [
       { label: "Open the workbench", href: "/app" },
+      { label: "Documentation", href: "/docs" },
       { label: "Design system", href: "/design" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
       { label: "Fireworks Nexus", href: "https://fireworks.ai" },
     ],
   },

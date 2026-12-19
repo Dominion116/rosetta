@@ -157,6 +157,13 @@ whose stem is four bytes turning from unexplained to proven). It replaced
 navigation, footer, design-system wordmark and README header. The other
 concepts were deleted; the chosen sheet stays in `docs/logo/byte-monogram.png`.
 
+## 19 December 2026: Docs, privacy and terms
+
+Added three pages to the site: a three-column documentation page at `/docs`
+(section navigation, detailed guide and quick-reference aside), a plain-language
+`/privacy` page and a `/terms` page. Linked them from the navigation, footer
+and README, and added Vercel rewrites for the new routes.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
