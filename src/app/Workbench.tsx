@@ -134,9 +134,15 @@ export function Workbench({
           <div>
             <p className="eyebrow">
               Workbench · {run.kind}
+              {run.engine === "real" && <span className="badge">Engine output</span>}
               {run.recorded && <span className="badge badge--recorded">Recorded run</span>}
             </p>
             <h1 className="headline wb-title">{run.title}</h1>
+            {run.engine === "real" && (
+              <p className="muted wb-engine-note">
+                Fields, evidence levels and figures come from the RDL engine parsing the real SPC files. The proposal loop arrives in Phase D.
+              </p>
+            )}
           </div>
           <div className="wb-controls">
             {playing && (

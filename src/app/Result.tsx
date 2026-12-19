@@ -43,6 +43,7 @@ export function Result({
       <header className="result-head">
         <p className="eyebrow">
           Result · {run.kind}
+          {run.engine === "real" && <span className="badge">Engine output</span>}
           {run.recorded && <span className="badge badge--recorded">Recorded run</span>}
         </p>
         <h1 className="display-md result-title">{run.title}</h1>

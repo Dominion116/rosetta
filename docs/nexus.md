@@ -76,8 +76,37 @@ cap.
   1440 px: no horizontal page overflow on `/`, `/design` or `/app`; full flow,
   states, keyboard hex navigation and downloads exercised with no console errors.
 
+## 19 December 2026: Phase C engine
+
+**Coding agent connection.** Same session (`80ab4c60`), still served by
+`deepseek-v4p1-flash-1214-ultrafast`.
+
+**Tasks in this session:**
+
+- Wrote the RDL engine in `src/engine/`: RDL types and validation, parser,
+  writer, checksums (CRC-32, Adler-32, CRC-16 CCITT-FALSE/MODBUS/ARC, sum8,
+  xor8), evidence rules from PRD 5.2 and 5.3, score and limits.
+- Added the handwritten SPC description in `examples/spc/spc.rdl.json`. It
+  parses and rebuilds all 7 real SPC files byte for byte.
+- Added vitest and 25 engine tests, including the real SPC rebuild. The SPC
+  files are downloaded at test time from the source repository and checked by
+  SHA-256; they are not committed to this MIT repository.
+- Added GitHub Actions CI (`.github/workflows/ci.yml`) running typecheck,
+  tests and build.
+- Replaced the mock SPC evidence in the UI with real engine output: the app
+  downloads the 7 SPC files at runtime, runs the engine in the browser, and
+  shows the real fields, evidence levels, figures, table and chart.
+
+**Checks:**
+
+- `npm run typecheck`, `npm test` (25 tests) and `npm run build` pass locally.
+- Real SPC result in the UI: `Rebuilt 7 / 7 · Held-out passed · Unexplained 0% ·
+  Proven or anchored 0.5%`, with 3 derived fields Proven, `firstX` Anchored and
+  the remaining fields Consistent. No console errors and no horizontal overflow
+  at 375 px.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
 |---|---|---|---|
-| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (all calls) | Phase A (`api/propose.ts`, Vercel deploy, live test call) and Phase B (mock runs, full workbench UI, responsive landing fixes) |
+| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (all calls) | Phase A (`api/propose.ts`, Vercel deploy, live test call), Phase B (mock runs, full workbench UI, responsive landing fixes) and Phase C (RDL engine, SPC description, tests, CI, real engine evidence in the UI) |

@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { formatBytes, hexBytes, type MockExample, type RunState } from "../mock";
+import { useState, type FormEvent } from "react";
+import { formatBytes, hexBytes, type MockExample, type MockRun, type RunState } from "../mock";
 import type { KnownValue, PickedFile } from "./types";
 import { EvidenceChip } from "./EvidenceChip";
 import { CloseIcon } from "../components/Icons";
@@ -15,6 +15,10 @@ const STATE_OPTIONS: { value: RunState; label: string }[] = [
 
 export function Prepare({
   example,
+  baseRun,
+  busy,
+  error,
+  onRetry,
   customFiles,
   known,
   onKnown,
@@ -26,6 +30,10 @@ export function Prepare({
   onBack,
 }: {
   example: MockExample | null;
+  baseRun: MockRun | null;
+  busy: boolean;
+  error: string | null;
+  onRetry: () => void;
   customFiles: PickedFile[];
   known: KnownValue[];
   onKnown: (next: KnownValue[]) => void;
@@ -36,7 +44,6 @@ export function Prepare({
   onStart: () => void;
   onBack: () => void;
 }) {
-  const baseRun = useMemo(() => (example ? example.build("normal") : null), [example]);
   const files = baseRun
     ? baseRun.files.map((f) => ({ name: f.name, size: f.bytes.length, heldOut: Boolean(f.heldOut) }))
     : customFiles.map((f) => ({ name: f.name, size: f.bytes.length, heldOut: false }));
@@ -65,6 +72,43 @@ export function Prepare({
     anchors: [],
   };
   const excerptBytes = digest.excerpts.reduce((sum, ex) => sum + ex.hex.replace(/\s/g, "").length / 2, 0);
+
+  if (error) {
+    return (
+      <div className="app-prepare container">
+        <button type="button" className="btn btn--ghost btn--sm app-back" onClick={onBack}>
+          ← Back to start
+        </button>
+        <section className="panel" role="alert">
+          <h1 className="headline">Could not load the example</h1>
+          <p className="muted">{error}</p>
+          <p className="muted">The SPC files are downloaded at runtime from their source repository. Check your connection and try again.</p>
+          <div className="export-row">
+            <button type="button" className="btn btn--primary" onClick={onRetry} disabled={busy}>
+              {busy ? "Loading…" : "Try again"}
+            </button>
+            <button type="button" className="btn btn--secondary" onClick={onBack}>
+              Back to start
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (!baseRun) {
+    return (
+      <div className="app-prepare container">
+        <button type="button" className="btn btn--ghost btn--sm app-back" onClick={onBack}>
+          ← Back to start
+        </button>
+        <section className="panel" role="status">
+          <h1 className="headline">Loading the example files…</h1>
+          <p className="muted">Downloading the 7 SPC files and checking every byte with the RDL engine.</p>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="app-prepare container">
@@ -283,8 +327,8 @@ export function Prepare({
           </section>
 
           <div className="prepare-actions">
-            <button type="button" className="btn btn--primary btn--lg" onClick={onStart}>
-              Start the run
+            <button type="button" className="btn btn--primary btn--lg" onClick={onStart} disabled={busy}>
+              {busy ? "Running the engine…" : "Start the run"}
             </button>
             <p className="muted prepare-actions__hint">12 rounds at most. You can stop at any time and keep the best description so far.</p>
           </div>
