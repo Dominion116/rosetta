@@ -31,6 +31,7 @@ export type AnalyserContext = {
   findings: Finding[];
   period?: number;
   headerSize?: number;
+  checksumTrailerBytes?: number;
   timestampOffset?: number;
   timestampWidth?: number;
   add: (kind: AnalyserKind, text: string, extra?: Partial<Finding>) => void;

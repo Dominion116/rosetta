@@ -89,14 +89,16 @@ export function stringsAnalyser(ctx: AnalyserContext): void {
 export function recordPeriodAnalyser(ctx: AnalyserContext): void {
   const { files } = ctx;
   if (files.length === 0) return;
-  const limit = Math.min(128, Math.floor(minLength(files) / 2));
+  const trailer = ctx.checksumTrailerBytes ?? 0;
+  const limit = Math.min(128, Math.floor(Math.max(0, minLength(files) - trailer) / 2));
   const scores: { period: number; eq: number }[] = [];
   for (let p = 2; p <= limit; p++) {
     let equal = 0;
     let total = 0;
     for (const file of files) {
       const bytes = file.bytes;
-      for (let i = 0; i + p < bytes.length; i++) {
+      const end = bytes.length - trailer;
+      for (let i = 0; i + p < end; i++) {
         total++;
         if (bytes[i] === bytes[i + p]) equal++;
       }
@@ -123,12 +125,14 @@ export function recordPeriodAnalyser(ctx: AnalyserContext): void {
 export function countsAnalyser(ctx: AnalyserContext): void {
   const { files, period } = ctx;
   if (!period || files.length === 0) return;
+  const trailer = ctx.checksumTrailerBytes ?? 0;
   const minLen = minLength(files);
   const maxHeader = Math.min(64, minLen);
-  // Header sizes where (size - h) divides evenly by the period in every file.
+  const dataSize = (f: { bytes: Uint8Array }) => f.bytes.length - trailer;
+  // Header sizes where (data size - h) divides evenly by the period in every file.
   const headerCandidates: number[] = [];
   for (let h = 0; h <= maxHeader; h++) {
-    if (files.every((f) => (f.bytes.length - h) % period === 0 && f.bytes.length >= h + period)) headerCandidates.push(h);
+    if (files.every((f) => (dataSize(f) - h) % period === 0 && dataSize(f) >= h + period)) headerCandidates.push(h);
   }
   for (const h of headerCandidates) {
     const matches: { off: number; width: number; endian: "le" | "be" }[] = [];
@@ -137,7 +141,7 @@ export function countsAnalyser(ctx: AnalyserContext): void {
         for (let off = 0; off + width <= Math.min(maxHeader, minLen); off++) {
           if (off >= h && h > 0) continue;
           const values = files.map((f) => readUint(f.bytes, off, width, endian));
-          const expected = files.map((f) => (f.bytes.length - h) / period);
+          const expected = files.map((f) => (dataSize(f) - h) / period);
           if (values.every((v, i) => v === expected[i]) && values.some((v) => v !== values[0] || values.length === 1)) {
             matches.push({ off, width, endian });
           }
@@ -156,13 +160,13 @@ export function countsAnalyser(ctx: AnalyserContext): void {
       );
       const best = matches[0]!;
       ctx.headerSize = h;
-      ctx.add("count", `u${best.width * 8} ${best.endian.toUpperCase()} at 0x${best.off.toString(16).padStart(4, "0")} equals the record count: (file size − ${h}) / ${period} in every file.`, {
+      ctx.add("count", `u${best.width * 8} ${best.endian.toUpperCase()} at 0x${best.off.toString(16).padStart(4, "0")} equals the record count: (file size − ${h}${trailer ? ` − ${trailer}` : ""}) / ${period} in every file.`, {
         byteStart: best.off,
         byteEnd: best.off + best.width,
         confidence: 0.98,
         data: { offset: best.off, width: best.width, endian: best.endian, headerSize: h, period, countOffset: best.off },
       });
-      ctx.add("size", `File size = ${h} + ${period} × record count. Data starts at 0x${h.toString(16).padStart(4, "0")}.`, {
+      ctx.add("size", `File size = ${h} + ${period} × record count${trailer ? ` + ${trailer} trailing checksum bytes` : ""}. Data starts at 0x${h.toString(16).padStart(4, "0")}.`, {
         byteStart: h,
         confidence: 0.9,
         data: { headerSize: h, period },
@@ -186,7 +190,8 @@ export function sizeRelationsAnalyser(ctx: AnalyserContext): void {
   const { files, period, headerSize } = ctx;
   if (files.length === 0) return;
   if (period && headerSize !== undefined) {
-    ctx.add("size", `Training file sizes range from ${Math.min(...files.map((f) => f.bytes.length))} to ${Math.max(...files.map((f) => f.bytes.length))} bytes; all equal ${headerSize} + ${period} × n.`, {
+    const trailer = ctx.checksumTrailerBytes ?? 0;
+    ctx.add("size", `Training file sizes range from ${Math.min(...files.map((f) => f.bytes.length))} to ${Math.max(...files.map((f) => f.bytes.length))} bytes; all equal ${headerSize} + ${period} × n${trailer ? ` + ${trailer}` : ""}.`, {
       confidence: 0.85,
       data: { headerSize, period },
     });
@@ -254,6 +259,7 @@ export function checksumsAnalyser(ctx: AnalyserContext): void {
         if (stored === computed) matches++;
       }
       if (matches === files.length) {
+        ctx.checksumTrailerBytes = alg.width;
         ctx.add("checksum", `${alg.name} of bytes 0x0000 to the last ${alg.width} bytes matches the trailing u${alg.width * 8} ${endian.toUpperCase()} in every file.`, {
           byteStart: 0,
           byteEnd: files[0]!.bytes.length - alg.width,
@@ -271,8 +277,9 @@ function columnValues(ctx: AnalyserContext, offset: number, width: number, endia
   if (!period) return [];
   const values: number[] = [];
   const start = headerSize ?? 0;
+  const trailer = ctx.checksumTrailerBytes ?? 0;
   for (const file of files) {
-    for (let off = start + offset; off + width <= file.bytes.length; off += period) {
+    for (let off = start + offset; off + width <= file.bytes.length - trailer; off += period) {
       values.push(readInt(file.bytes, off, width, endian, signed));
     }
   }
@@ -498,11 +505,11 @@ export function anchorSearchAnalyser(ctx: AnalyserContext): void {
 export const ANALYSERS: ((ctx: AnalyserContext) => void)[] = [
   alignmentAnalyser,
   stringsAnalyser,
+  checksumsAnalyser,
   recordPeriodAnalyser,
   countsAnalyser,
   sizeRelationsAnalyser,
   offsetsAnalyser,
-  checksumsAnalyser,
   timestampsAnalyser,
   numberTypesAnalyser,
   entropyAnalyser,
