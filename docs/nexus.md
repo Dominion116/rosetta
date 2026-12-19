@@ -105,8 +105,39 @@ cap.
   the remaining fields Consistent. No console errors and no horizontal overflow
   at 375 px.
 
+## 19 December 2026: Phase D loop
+
+**Coding agent connection.** Same session (`80ab4c60`), still served by
+`deepseek-v4p1-flash-1214-ultrafast`.
+
+**Tasks in this session:**
+
+- Wrote the analysers (`src/analyse/`): alignment, strings, record period,
+  counts, size relations, offsets, checksums, timestamps, number types,
+  entropy and anchor search. They run in a Web Worker (`src/worker.ts`).
+- Wrote the digest builder, patch application, proposal loop controller,
+  browser API client and real exports (CSV and JSON from engine output).
+- Updated `/api/propose` with the RDL patch schema and prompt. A bundling
+  failure in production (importing schemas from `src/`) was fixed by keeping
+  the zod schemas inside the function.
+- Added `bench/generators.ts` for a seeded generated level 1 format and a live
+  benchmark (`npm run bench:level1` with `PROPOSE_URL`). The generated files,
+  findings and digest never contain the true description.
+- Wired the Data logger example in the UI to the live loop: analysers in the
+  worker, real digest in Prepare, Nexus Auto via `/api/propose`, engine checks
+  before keeping a patch, Stop keeps the best description so far.
+
+**Live benchmark result (19 Dec, production `/api/propose`):**
+
+- Generated level 1 format (seed 7, 5 files, one held out, no hints or anchors).
+- Round 1 accepted in one step, served by `deepseek-v4p1-flash-1214-ultrafast`,
+  1,823 input and 1,390 output tokens, 1,857 ms.
+- Rebuilt 5 / 5 exactly, held-out file passed, unexplained 0%, field borders
+  matched the generator's ground truth.
+- `glm-5p3` also served a connectivity check of the updated endpoint.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
 |---|---|---|---|
-| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (all calls) | Phase A (`api/propose.ts`, Vercel deploy, live test call), Phase B (mock runs, full workbench UI, responsive landing fixes) and Phase C (RDL engine, SPC description, tests, CI, real engine evidence in the UI) |
+| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (coding agent); `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3` (app calls) | Phase A (`api/propose.ts`, Vercel deploy, live test call), Phase B (mock runs, full workbench UI, responsive landing fixes), Phase C (RDL engine, SPC description, tests, CI, real engine evidence in the UI) and Phase D (analysers, digest, proposal loop, worker, live generated level 1 benchmark and UI loop) |

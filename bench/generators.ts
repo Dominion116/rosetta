@@ -8,8 +8,8 @@ export type GeneratedFormat = {
   trueRdl: Rdl;
   /** Ground truth for border checks. Never sent to the model or analysers. */
   borders: {
-    root: { start: number; length: number; kind: string }[];
-    record?: { offset: number; length: number; kind: string }[];
+    root: { start: number; length: number }[];
+    record?: { offset: number; length: number }[];
   };
 };
 
@@ -95,16 +95,16 @@ export function generateLevel1(seed: number, sampleCount = 5): GeneratedFormat {
     trueRdl,
     borders: {
       root: [
-        { start: 0, length: 4, kind: "const" },
-        { start: 4, length: 2, kind: "int" },
-        { start: 6, length: 2, kind: "int" },
-        { start: 8, length: files[0]!.bytes.length - 8, kind: "array" },
+        { start: 0, length: 4 },
+        { start: 4, length: 2 },
+        { start: 6, length: 2 },
+        { start: 8, length: -1 },
       ],
       record: [
-        { offset: 0, length: 4, kind: "int" },
-        { offset: 4, length: 2, kind: "int" },
-        { offset: 6, length: 1, kind: "int" },
-        { offset: 7, length: 1, kind: "int" },
+        { offset: 0, length: 4 },
+        { offset: 4, length: 2 },
+        { offset: 6, length: 1 },
+        { offset: 7, length: 1 },
       ],
     },
   };

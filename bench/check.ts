@@ -53,12 +53,12 @@ export function borderSignature(rdl: Rdl): GeneratedFormat["borders"] {
     for (const field of root.fields) {
       const kind = fieldKind(field);
       const length = kind === "array" ? -1 : (fixedLength(field) ?? -1);
-      rootBorders.push({ start: offset, length, kind });
+      rootBorders.push({ start: offset, length });
       if (field.type === "array" && field.item.type === "struct" && !record) {
         let itemOffset = 0;
         record = field.item.fields.map((itemField) => {
           const itemLength = fixedLength(itemField) ?? -1;
-          const border = { offset: itemOffset, length: itemLength, kind: fieldKind(itemField) };
+          const border = { offset: itemOffset, length: itemLength };
           itemOffset += itemLength;
           return border;
         });
