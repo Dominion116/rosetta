@@ -38,7 +38,13 @@ The PRD, handover and SPC ground-truth notes were drafted with Claude on 16 to
   with zod, calls Nexus Auto (`model: "auto"`) on the Fireworks OpenAI-style
   endpoint, asks for JSON patches and allows one repair attempt.
 - Added `zod` 4.6.7 and extended the typecheck to cover `api/`.
-- Deployed through Vercel and checked the live route.
+- Merged PR #3 and deployed through Vercel. The live route
+  `POST https://rosetta-lake.vercel.app/api/propose` returned 200.
+- Live test call (19 Dec, `runId: phase-a-test`, minimal digest with one hex
+  excerpt `544c4f47`): the reply named the served model
+  `deepseek-v4p1-flash-1214-ultrafast` and reported 267 input and 1290 output
+  tokens in 1853 ms. The function returned one valid patch, so the schema
+  validation, upstream call and response shape all work on Vercel.
 
 **Cost question (PRD 11.2).** Answered from the Fireworks Nexus documentation
 and the plans page: Nexus and the Fireworks platform use separate accounts and
@@ -53,4 +59,4 @@ cap.
 
 | Date | Session | Model reported | What it did |
 |---|---|---|---|
-| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (first call); see usage at session end | Phase A: `api/propose.ts`, `docs/nexus.md`, deployment check |
+| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (all calls) | Phase A: `api/propose.ts`, `docs/nexus.md`, Vercel deploy and live test call |
