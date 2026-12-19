@@ -137,7 +137,7 @@ The SPC sample files are downloaded at runtime and in tests (cached under `tests
 
 | Variable | Purpose |
 |---|---|
-| `FIREWORKS_API_KEY` | Fireworks platform key (`fw_…`) used to call Nexus Auto (`model: "auto"`). Set it in Vercel's environment settings for deployments. |
+| `FIREWORKS_API_KEY` | Nexus Pro key from the buildathon pass (`fw_…`) used to call Nexus Auto (`model: "auto"`). App calls worked on it in practice and draw on the same Nexus Pro allowance as the coding agent. Set it in Vercel's environment settings for deployments. |
 
 > [!WARNING]
 > Never commit the Fireworks key. The server never logs prompts, excerpts, notes or the key.
@@ -183,8 +183,8 @@ docs/ground-truth-spc.md  SPC layout notes (never sent to the model)
 - **Files stay in the browser.** Only bounded digests leave it.
 - **Stateless server.** No database, no logging of excerpts, notes or prompts.
 - **Bounded work.** 1 MB per file, 100,000 array items, nesting depth 8 and a 2-second parse limit.
-- **Per-visitor rate limit.** `/api/propose` allows 40 requests per 10 minutes per visitor address. The limit is kept in memory on each stateless function instance, so it is best effort; the real ceiling is the Fireworks account spending cap.
-- **Separate billing.** Nexus and the Fireworks platform use separate accounts. A platform key does not carry a Nexus plan; app calls are billed to the Fireworks platform account. See [`docs/nexus.md`](docs/nexus.md).
+- **Per-visitor rate limit.** `/api/propose` allows 40 requests per 10 minutes per visitor address. The limit is kept in memory on each stateless function instance, so it is best effort; the real ceiling is the Nexus Pro allowance shared with the coding agent.
+- **Shared Nexus Pro allowance.** The key in Vercel's `FIREWORKS_API_KEY` is a Nexus Pro key from the buildathon pass, not a Fireworks platform key. App calls to `/api/propose` worked on it in practice and draw on the same Nexus Pro allowance as the coding agent. That is what happened in testing, not a statement that Fireworks has approved this use. See [`docs/nexus.md`](docs/nexus.md).
 
 ## Nexus
 

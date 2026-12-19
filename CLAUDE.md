@@ -54,13 +54,13 @@ Ask these when they block work, not all at once.
 
 1. **Sample file licence.** The SPC files come from a GPL-3.0 project, and their original author is not stated. Either keep them in `examples/spc/` with credit and a copy of the GPL-3.0 licence, and license the rest of the repository as MIT, or have the app download them at runtime. Ask before committing them.
 2. **Where work runs.** The owner ran their previous hackathon project (Anceps) in GitHub Codespaces because this PC is slow. Ask whether Rosetta should work the same way. If it does, Nexus must also be connected inside the Codespace.
-3. **Fireworks platform key** for calls made by the app (PRD 11.2) and a spending limit for it.
+3. **Platform key / budget (resolved 19 Dec):** The key in Vercel's `FIREWORKS_API_KEY` is a Nexus Pro key from the buildathon pass, not a Fireworks platform key. App calls worked on it in practice and draw on the same Nexus Pro allowance as the coding agent. Fireworks has not been asked to approve this use; keep the per-visitor rate limit and output cap in place.
 4. **Final name.** The owner likes names that are one real, unusual word and never compounds. "Rosetta" is the working name. Other products use it, including RosettaSciIO, which reads scientific file formats.
 
 ## Working rules on this computer
 
 - **Owner rule, 18 Dec: never build or run a server locally. The only local check is the typecheck below. Vercel does builds and previews.**
-- **Owner decision, 19 Dec: work runs in GitHub Codespaces**, set up as in the Anceps repo (`.devcontainer/devcontainer.json`). Installs, builds, tests and dev servers belong there, never on this PC. Nexus and Claude Code are installed by `.devcontainer/setup.sh`, and `nexus login` is done by hand in the Codespace. The Fireworks platform key is a Codespaces secret named `FIREWORKS_API_KEY`: never ask for it in chat and never commit, log or show it. The `codespace` scope is already on the `gh` token.
+- **Owner decision, 19 Dec: work runs in GitHub Codespaces**, set up as in the Anceps repo (`.devcontainer/devcontainer.json`). Installs, builds, tests and dev servers belong there, never on this PC. Nexus and Claude Code are installed by `.devcontainer/setup.sh`, and `nexus login` is done by hand in the Codespace. The Nexus Pro key from the buildathon pass is a Codespaces secret named `FIREWORKS_API_KEY`: never ask for it in chat and never commit, log or show it. The `codespace` scope is already on the `gh` token.
 - **The computer is slow and has nearly crashed.** Never run `npm install`, builds, dev servers, previews, test runners or Playwright locally. In a Codespace they are fine. Tests and the benchmark may also run in GitHub Actions.
 - If the owner allows a local install, first reuse packages from sibling projects in `C:\Users\USER\mynuclearcode\*\node_modules` with their full dependency trees, add them to `package.json` at the copied versions, and only then download what is missing with `npm install --prefer-offline`. Report what was copied and what was downloaded.
 - Versions known to exist in sibling projects: Vite 8.3.6, React 19.3.1, TypeScript 5.9.3, zod 4.6.7, vitest 4.1.9 (all in `../tamga/node_modules`). Do not guess version numbers.
@@ -72,7 +72,7 @@ Ask these when they block work, not all at once.
 ## Nexus facts (checked 16 December)
 
 - Coding agent: `nexus claude` points Claude Code at Nexus Auto. Run `nexus claude status` to check, `nexus claude usage` for per-session use and `nexus claude off` to revert.
-- **Inside the app:** OpenAI-style API at `https://api.fireworks.ai/inference/v1`, model `auto`, `Authorization: Bearer fw_…`, using a Fireworks **platform** key. That key is billed to the Fireworks platform account, which is separate from the Nexus Pass. Check whether the pass covers it.
+- **Inside the app:** OpenAI-style API at `https://api.fireworks.ai/inference/v1`, model `auto`, `Authorization: Bearer fw_…`, using a **Nexus Pro key from the buildathon pass** (stored in Vercel as `FIREWORKS_API_KEY`), not a Fireworks platform key. App calls worked on it in practice and draw on the same Nexus Pro allowance as the coding agent. This is what happened in testing; do not claim Fireworks has approved this use.
 - The response's `model` field names the model that served each call. Structured output, streaming and image input are not documented for `auto`, so do not rely on them.
 - Pro plans cannot pin a model (HTTP 403). When included usage runs out, requests pause until the window resets.
 - Keep `docs/nexus.md` up to date with each day's tasks, which models served them and what changed. The submission must explain how Nexus contributed.

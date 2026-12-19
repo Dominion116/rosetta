@@ -519,7 +519,7 @@ The official length is not published yet, so aim for under three minutes.
 | Risk | Likelihood | Response |
 |---|---|---|
 | The model cannot assemble layouts reliably | Medium | Analysers carry simple formats. Known values narrow the search. Assisted mode is the fallback. |
-| App calls are not covered by the pass | High | Settle it in Phase 0. Use a small prepaid balance. Recorded runs keep the demo alive. |
+| App calls use the Nexus Pro allowance | Medium | In practice the Nexus Pro key in Vercel's `FIREWORKS_API_KEY` works for app calls and draws on the same Nexus Pro allowance as the coding agent; Fireworks has not approved this use. Keep the rate limit, output cap and recorded runs in case the allowance runs out. |
 | A coincidence is labelled Proven | Medium | Two different values required, plus the held-out test and the zero target in 13.2 |
 | Included Nexus usage runs out, which pauses requests | Medium | Keep context small. The organisers offer usage resets through their challenges. |
 | No suitable real file | Medium | Decide by 17 December, or record our own |
@@ -535,7 +535,7 @@ The official length is not published yet, so aim for under three minutes.
 | D3 | May light engine tests run on this computer? | Default is no, and GitHub Actions runs them |
 | D4 | Final name | "Rosetta" is used by many products. Fine as a working title, but a distinct name would be easier to find. |
 | D5 | Licence | MIT |
-| D6 | Budget for the platform key | Set a fixed amount before the URL is shared |
+| D6 | Budget for app calls | The key in Vercel's `FIREWORKS_API_KEY` is a Nexus Pro key from the buildathon pass, not a platform key; app calls worked on it in practice and draw on the same Nexus Pro allowance as the coding agent (Fireworks has not approved this use). Keep the per-visitor rate limit, output cap and recorded runs. |
 
 ## 18. Sources
 
