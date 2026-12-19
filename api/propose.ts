@@ -86,8 +86,41 @@ type ErrorCode =
   | "model_unavailable"
   | "bad_model_output";
 
-function fail(status: number, code: ErrorCode, message: string): Response {
-  return Response.json({ error: code, message }, { status });
+function fail(status: number, code: ErrorCode, message: string, headers: Record<string, string> = {}): Response {
+  return Response.json({ error: code, message }, { status, headers });
+}
+
+// Best-effort per-visitor limit. A stateless serverless instance keeps this in memory,
+// so the real ceiling is still the spending cap on the Fireworks account (PRD 12).
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX = 40;
+const rateBuckets = new Map<string, number[]>();
+
+function visitorKey(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip") ?? request.headers.get("cf-connecting-ip") ?? "unknown";
+}
+
+function checkRateLimit(key: string, now = Date.now()): { ok: boolean; retryAfterSeconds?: number } {
+  const cutoff = now - RATE_LIMIT_WINDOW_MS;
+  let bucket = rateBuckets.get(key);
+  if (!bucket) {
+    bucket = [];
+    rateBuckets.set(key, bucket);
+  }
+  while (bucket.length > 0 && (bucket[0] ?? 0) <= cutoff) bucket.shift();
+  if (rateBuckets.size > 5000) {
+    for (const [k, times] of rateBuckets) {
+      if (times.length === 0 || (times[times.length - 1] ?? 0) <= cutoff) rateBuckets.delete(k);
+    }
+  }
+  if (bucket.length >= RATE_LIMIT_MAX) {
+    const oldest = bucket[0] ?? now;
+    return { ok: false, retryAfterSeconds: Math.max(1, Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000)) };
+  }
+  bucket.push(now);
+  return { ok: true };
 }
 
 const SYSTEM_PROMPT = [
@@ -269,6 +302,16 @@ async function callUpstream(
 
 export async function POST(request: Request): Promise<Response> {
   const started = performance.now();
+
+  const limit = checkRateLimit(visitorKey(request));
+  if (!limit.ok) {
+    return fail(
+      429,
+      "rate_limited",
+      "Too many requests from this address. Wait a few minutes and try again.",
+      { "Retry-After": String(limit.retryAfterSeconds ?? 60) },
+    );
+  }
 
   const apiKey = process.env.FIREWORKS_API_KEY;
   if (!apiKey) {

@@ -380,7 +380,7 @@ byte points: E0 = 0, E1 = 1, E2 = 2, E3 = 3`}</code></pre>
             </ul>
             <h3 className="docs-subhead">Errors</h3>
             <p>
-              Errors are <code>invalid_request</code> (400), <code>rate_limited</code> (429), <code>budget_exhausted</code> (402), <code>model_unavailable</code> (502/503) and <code>bad_model_output</code> (422). Each carries a message written for users. The loop treats bad model output as a rejected round with feedback; an unavailable model stops the run and offers the recorded run of the example.
+              Errors are <code>invalid_request</code> (400), <code>rate_limited</code> (429, 40 requests per 10 minutes per visitor address, best effort), <code>budget_exhausted</code> (402), <code>model_unavailable</code> (502/503) and <code>bad_model_output</code> (422). Each carries a message written for users. The loop treats bad model output as a rejected round with feedback; an unavailable model stops the run and offers the recorded run of the example.
             </p>
           </section>
 
