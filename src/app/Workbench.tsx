@@ -497,7 +497,10 @@ export function Workbench({
               ))}
               {((playing && revealed < rounds.length) || (live && !complete)) && (
                 <li className="round round--pending" aria-live="polite">
-                  <span className="mono muted">Round {rounds.length + 1} is being proposed and checked…</span>
+                  <span className="mono muted round__pending">
+                    <span className="spinner" aria-hidden="true" />
+                    Round {rounds.length + 1} is being proposed and checked…
+                  </span>
                 </li>
               )}
             </ol>

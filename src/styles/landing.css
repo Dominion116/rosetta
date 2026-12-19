@@ -214,8 +214,11 @@
   color: var(--color-ink-strong);
   line-height: 1.8;
 }
-.hero__cta {
-  margin-block-start: var(--space-sm);
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-xl);
 }
 @media (min-width: 768px) {
   .hero__row {

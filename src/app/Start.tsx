@@ -25,8 +25,10 @@ export function Start({
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
+  const [checking, setChecking] = useState(false);
 
   const handleList = async (list: FileList | File[]) => {
+    setChecking(true);
     const incoming = Array.from(list);
     const problems: string[] = [];
     const usable: PickedFile[] = [];
@@ -60,6 +62,7 @@ export function Start({
     }
 
     setMessages(problems);
+    setChecking(false);
     if (problems.length === 0) onFiles(unique);
   };
 
@@ -83,6 +86,7 @@ export function Start({
         <div
           className="dropzone"
           data-dragging={dragging}
+          data-invalid={messages.length > 0}
           onDragOver={(e) => {
             e.preventDefault();
             setDragging(true);
@@ -97,8 +101,9 @@ export function Start({
           </div>
           <p className="dropzone__title">Drop 3 to 10 files here</p>
           <p className="muted dropzone__hint">Up to 1 MB each. Exact duplicates, empty files and oversized files are caught before anything starts.</p>
-          <button type="button" className="btn btn--secondary" onClick={() => inputRef.current?.click()}>
-            Choose files
+          <button type="button" className="btn btn--secondary" onClick={() => inputRef.current?.click()} disabled={checking}>
+            {checking && <span className="spinner" aria-hidden="true" />}
+            {checking ? "Checking files…" : "Choose files"}
           </button>
           <input
             ref={inputRef}

@@ -36,7 +36,7 @@ export function Footer() {
         <div className="footer__grid">
           <div className="footer__brand">
             <a href="/" className="wordmark wordmark--lg">
-              <img className="wordmark__mark" src="/logo.svg" alt="" width={34} height={34} />
+              <img className="wordmark__mark" src="/logo.svg" alt="Rosetta logo" width={34} height={34} />
               Rosetta
             </a>
             <p>Unknown file formats, decoded and proven. Your files stay in your browser.</p>

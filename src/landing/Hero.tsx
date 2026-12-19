@@ -14,20 +14,21 @@ export function Hero() {
         <h1 id="hero-title" className="display hero__title">
           Read files nobody can open, and prove every byte
         </h1>
+        <div className="hero__actions">
+          <a href="/app" className="btn btn--primary btn--lg">
+            Try an example
+            <ArrowRight size={16} />
+          </a>
+          <a href="/#how" className="btn btn--secondary btn--lg">
+            See how it works
+          </a>
+        </div>
         <div className="hero__row">
           <p className="hero__step">Drop 3 to 10 files in a format nobody remembers. A language model proposes the layout.</p>
           <ArrowRight size={20} className="hero__arrow" />
           <p className="hero__step">Plain code rebuilds each file byte for byte to check it.</p>
           <p className="hero__aside">
             <span className="muted">Proposals by</span> Fireworks Nexus Auto
-            <br />
-            <a href="/#how" className="link">
-              See how it works
-            </a>
-            <br />
-            <a href="/app" className="btn btn--primary btn--sm hero__cta">
-              Try an example
-            </a>
           </p>
         </div>
       </div>
