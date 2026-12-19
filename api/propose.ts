@@ -17,7 +17,7 @@ const FIREWORKS_BASE =
   process.env.FIREWORKS_API_BASE ?? "https://api.fireworks.ai/inference/v1";
 const MODEL = "auto";
 const MAX_BODY_BYTES = 64 * 1024;
-const MAX_OUTPUT_TOKENS = 2048;
+const MAX_OUTPUT_TOKENS = 4096;
 const UPSTREAM_TIMEOUT_MS = 25_000;
 
 const patchOpSchema = z.looseObject({
@@ -249,17 +249,8 @@ async function callUpstream(
     choices?: { message?: { content?: unknown } }[];
     usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
   };
-  const content = data.choices?.[0]?.message?.content;
-  if (typeof content !== "string") {
-    return {
-      ok: false,
-      response: fail(
-        502,
-        "model_unavailable",
-        "Nexus Auto returned an empty reply.",
-      ),
-    };
-  }
+  // An empty reply is treated like unusable output: POST gives it one repair attempt.
+  const content = typeof data.choices?.[0]?.message?.content === "string" ? (data.choices[0]?.message?.content as string) : "";
 
   return {
     ok: true,

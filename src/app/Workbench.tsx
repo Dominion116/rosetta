@@ -64,7 +64,7 @@ export function Workbench({
       setPlaying(false);
       return;
     }
-    if (reduced) {
+    if (reduced || run.state === "model-unavailable") {
       setRevealed(rounds.length);
       setPlaying(false);
       return;

@@ -261,6 +261,37 @@ export async function runLoop(options: {
         break;
       }
       const message = error instanceof Error ? error.message : String(error);
+      const code = (error as { code?: string }).code;
+      if (code === "bad_model_output") {
+        const round: LoopRound = {
+          n,
+          verdict: "rejected",
+          what: "Model output",
+          result: "Reply was not a usable patch",
+          reason: message,
+          model: "unknown",
+          inputTokens: 0,
+          outputTokens: 0,
+          ms: 0,
+        };
+        rounds.push(round);
+        options.onRound?.(round);
+        lastFailures = [
+          {
+            sample: trainingFiles[0]?.name ?? "sample 0",
+            offset: 0,
+            expected: "valid patch JSON",
+            actual: message.slice(0, 160),
+            message,
+          },
+        ];
+        noProgress++;
+        if (noProgress >= maxNoProgress) {
+          stopped = "no_progress";
+          break;
+        }
+        continue;
+      }
       const round: LoopRound = {
         n,
         verdict: "rejected",
@@ -330,7 +361,16 @@ export async function runLoop(options: {
   let finalAnalysis: AnalysisResult;
   let figures: LoopResult["figures"];
 
-  if (heldOutFile) {
+  if (heldOutFile && stopped === "model_unavailable") {
+    finalAnalysis = currentAnalysis;
+    figures = {
+      rebuilt: trainingFiles.length,
+      total: files.length,
+      heldOut: "waiting",
+      unexplainedPct: currentAnalysis.unexplainedPct,
+      strongPct: currentAnalysis.strongPct,
+    };
+  } else if (heldOutFile) {
     let rebuilt = false;
     try {
       const parsed = parseFile(currentRdl, heldOutFile.bytes);
