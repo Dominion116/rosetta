@@ -18,7 +18,7 @@ const FIREWORKS_BASE =
 const MODEL = "auto";
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_OUTPUT_TOKENS = 4096;
-const UPSTREAM_TIMEOUT_MS = 25_000;
+const UPSTREAM_TIMEOUT_MS = 24_000;
 
 const patchOpSchema = z.looseObject({
   op: z.enum(["replace", "retype", "split", "rename", "setDerived"]),

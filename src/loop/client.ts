@@ -15,7 +15,7 @@ export async function proposeViaApi(
 ): Promise<ProposeResponse> {
   const endpoint = options.endpoint ?? "/api/propose";
   const controller = new AbortController();
-  const timeout = windowlessTimeout(() => controller.abort(), options.timeoutMs ?? 30_000);
+  const timeout = windowlessTimeout(() => controller.abort(), options.timeoutMs ?? 75_000);
   const onAbort = () => controller.abort();
   options.signal?.addEventListener("abort", onAbort);
   try {
