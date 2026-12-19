@@ -9,7 +9,7 @@
  * The API key lives only in Vercel's environment as FIREWORKS_API_KEY and is
  * never returned in a response or written to a log.
  */
-import { modelOutputSchema, proposeRequestSchema, type Patch, type ProposeRequest } from "../src/loop/schema";
+import { z } from "zod";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -19,6 +19,65 @@ const MODEL = "auto";
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_OUTPUT_TOKENS = 2048;
 const UPSTREAM_TIMEOUT_MS = 25_000;
+
+const patchOpSchema = z.looseObject({
+  op: z.enum(["replace", "retype", "split", "rename", "setDerived"]),
+  target: z.string().max(200).optional(),
+  name: z.string().max(200).optional(),
+  unit: z.string().max(200).optional(),
+  node: z.record(z.string(), z.unknown()).optional(),
+  fields: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
+  derived: z.record(z.string(), z.unknown()).optional(),
+});
+
+const patchSchema = z.object({
+  ops: z.array(patchOpSchema).min(1).max(50),
+  reason: z.string().min(1).max(1000),
+  findings: z.array(z.string().max(500)).max(20).default([]),
+});
+
+const modelOutputSchema = z.object({
+  patches: z.array(patchSchema).min(1).max(3),
+});
+
+const proposeRequestSchema = z.object({
+  runId: z.string().min(1).max(100),
+  round: z.number().int().min(1).max(12),
+  mode: z.enum(["structure", "naming"]),
+  description: z.record(z.string(), z.unknown()),
+  findings: z.array(z.record(z.string(), z.unknown())).max(40),
+  excerpts: z
+    .array(
+      z.object({
+        sample: z.number().int().min(0),
+        offset: z.number().int().min(0),
+        hex: z
+          .string()
+          .max(8192)
+          .regex(/^[0-9a-fA-F]*$/, "hex must contain only hexadecimal digits"),
+      }),
+    )
+    .max(16)
+    .refine(
+      (excerpts) => excerpts.reduce((sum, excerpt) => sum + excerpt.hex.length / 2, 0) <= 4096,
+      { message: "excerpts exceed 4 KB in total" },
+    ),
+  anchors: z
+    .array(
+      z.object({
+        sample: z.number().int().min(0),
+        value: z.string().max(200),
+        label: z.string().max(200).optional(),
+        hits: z.array(z.number().int().min(0)).max(100),
+      }),
+    )
+    .max(20),
+  failures: z.array(z.record(z.string(), z.unknown())).max(5),
+  note: z.string().max(500).optional(),
+});
+
+type ProposeRequest = z.infer<typeof proposeRequestSchema>;
+type Patch = z.infer<typeof patchSchema>;
 
 type ErrorCode =
   | "invalid_request"
