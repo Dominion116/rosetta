@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-19T16:54:26.470Z",
+  "ranAt": "2026-12-19T17:12:57.222Z",
   "endpoint": "https://rosetta-lake.vercel.app/api/propose",
   "settings": {
     "formats": 6,
@@ -43,6 +43,8 @@
         "unexplainedPct": 0,
         "strongPct": 1.3,
         "bordersCorrect": true,
+        "rootBordersCorrect": true,
+        "recordBordersCorrect": true,
         "provenWrong": 0,
         "trainingInvariant": true,
         "rounds": 1,
@@ -52,11 +54,9 @@
           "deepseek-v4p1-flash-1214-ultrafast"
         ],
         "inputTokens": 1845,
-        "outputTokens": 876,
-        "ms": 2500,
-        "stopped": "solved",
-        "rootBordersCorrect": true,
-        "recordBordersCorrect": true
+        "outputTokens": 1550,
+        "ms": 2374,
+        "stopped": "solved"
       },
       "rounds": [
         {
@@ -64,11 +64,11 @@
           "verdict": "accepted",
           "what": "replace body",
           "result": "100% → 0% unexplained",
-          "reason": "Header is 4-byte magic 'DLG1', a constant u16 version 2, and a u16 record count. Each 8-byte record contains a u32 Unix-seconds timestamp, a smooth signed 16-bit scaled value, a smooth u8 level, and a constant zero byte.",
+          "reason": "Header is 8 bytes: fixed magic \"DLG1\", fixed u16 value 2, then a u16 LE record count derived from the records array. Each record is 8 bytes: a u32 LE Unix timestamp, a signed 16-bit scaled value (×0.01), a u8 reading, and a constant zero byte. This accounts for every byte and matches the observed sizes 8 + 8×n.",
           "model": "deepseek-v4p1-flash-1214-ultrafast",
           "inputTokens": 1845,
-          "outputTokens": 876,
-          "ms": 1419,
+          "outputTokens": 1550,
+          "ms": 1947,
           "after": {
             "unexplainedPct": 0,
             "strongPct": 1.4,
@@ -122,7 +122,7 @@
                     "scale": 0.01
                   },
                   {
-                    "name": "level",
+                    "name": "reading",
                     "type": "int",
                     "bits": 8,
                     "signed": false
@@ -161,7 +161,7 @@
         "models": [],
         "inputTokens": 0,
         "outputTokens": 0,
-        "ms": 1,
+        "ms": 0,
         "stopped": "fixed-rules"
       },
       "auto": {
@@ -172,7 +172,9 @@
         "heldOut": "passed",
         "unexplainedPct": 0,
         "strongPct": 1.3,
-        "bordersCorrect": false,
+        "bordersCorrect": true,
+        "rootBordersCorrect": true,
+        "recordBordersCorrect": true,
         "provenWrong": 0,
         "trainingInvariant": true,
         "rounds": 1,
@@ -182,11 +184,9 @@
           "deepseek-v4p1-flash-1214-ultrafast"
         ],
         "inputTokens": 2165,
-        "outputTokens": 1305,
-        "ms": 1922,
-        "stopped": "solved",
-        "rootBordersCorrect": true,
-        "recordBordersCorrect": false
+        "outputTokens": 1689,
+        "ms": 2383,
+        "stopped": "solved"
       },
       "rounds": [
         {
@@ -194,11 +194,11 @@
           "verdict": "accepted",
           "what": "replace body",
           "result": "100% → 0% unexplained",
-          "reason": "Header is 8 bytes: a 4-byte 'RLOG' magic, a u16 record count at 0x0004, and constant bytes 05 00 at 0x0006-0x0007. Each 12-byte record consists of a u32 unix timestamp, three s16 LE scaled readings, and constant bytes 01 00. The array count is derived from the stored count field.",
+          "reason": "The 8-byte header consists of the fixed magic \"RLOG\", a u16 LE record count at 0x0004, and a fixed 0x0500 field at 0x0006. Each 12-byte record contains a unix-seconds timestamp, three smooth s16 LE scaled readings, and two constant trailing bytes (01 00). File size and record count match 8 + 12*n, and the count is derived from the records array.",
           "model": "deepseek-v4p1-flash-1214-ultrafast",
           "inputTokens": 2165,
-          "outputTokens": 1305,
-          "ms": 1699,
+          "outputTokens": 1689,
+          "ms": 2088,
           "after": {
             "unexplainedPct": 0,
             "strongPct": 1.4,
@@ -218,7 +218,7 @@
               "hex": "524C4F47"
             },
             {
-              "name": "count",
+              "name": "recordCount",
               "type": "int",
               "bits": 16,
               "signed": false,
@@ -234,7 +234,7 @@
             {
               "name": "records",
               "type": "array",
-              "count": "count",
+              "count": "recordCount",
               "item": {
                 "type": "struct",
                 "fields": [
@@ -245,30 +245,35 @@
                     "epoch": "unix-s"
                   },
                   {
-                    "name": "reading1",
+                    "name": "readingA",
                     "type": "int",
                     "bits": 16,
                     "signed": true,
                     "scale": 0.01
                   },
                   {
-                    "name": "reading2",
+                    "name": "readingB",
                     "type": "int",
                     "bits": 16,
                     "signed": true,
                     "scale": 0.01
                   },
                   {
-                    "name": "reading3",
+                    "name": "readingC",
                     "type": "int",
                     "bits": 16,
                     "signed": true,
                     "scale": 0.01
                   },
                   {
-                    "name": "recordFlags",
+                    "name": "flagOne",
                     "type": "const",
-                    "hex": "0100"
+                    "hex": "01"
+                  },
+                  {
+                    "name": "flagZero",
+                    "type": "const",
+                    "hex": "00"
                   }
                 ]
               }
@@ -309,66 +314,55 @@
         "total": 5,
         "heldOut": "passed",
         "unexplainedPct": 0,
-        "strongPct": 1.5,
+        "strongPct": 0,
         "bordersCorrect": false,
+        "rootBordersCorrect": true,
+        "recordBordersCorrect": false,
         "provenWrong": 0,
         "trainingInvariant": true,
-        "rounds": 3,
+        "rounds": 2,
         "acceptedRounds": 1,
-        "rejectedRounds": 2,
+        "rejectedRounds": 1,
         "models": [
           "glm-5p3"
         ],
-        "inputTokens": 4041,
-        "outputTokens": 7728,
-        "ms": 30369,
-        "stopped": "solved",
-        "rootBordersCorrect": true,
-        "recordBordersCorrect": false
+        "inputTokens": 3913,
+        "outputTokens": 10233,
+        "ms": 29839,
+        "stopped": "solved"
       },
       "rounds": [
         {
           "n": 1,
           "verdict": "rejected",
-          "what": "Model output",
-          "result": "Reply was not a usable patch",
-          "reason": "Nexus Auto did not return a usable patch. The current description is unchanged; try again.",
-          "model": "unknown",
-          "inputTokens": 0,
-          "outputTokens": 0,
-          "ms": 0
-        },
-        {
-          "n": 2,
-          "verdict": "rejected",
           "what": "replace body",
           "result": "Parse failed at 0x005E in sensor-1.l2a",
-          "reason": "Field voltage needs 2 bytes at 0x5e, but only 0 remain. (Magic 'L2A1' (4C324131) then version byte 02. Next byte matches the following ASCII station name length (05->'lab-a', 08->'bench-02', 07->'field-3', 05->'north'). The u16 after the name (08/0A/0C/0E) matches the number of 10-byte records (file length - header - 1 trailer = count*10). Each record is u8 id, u16, then three u16 values that grow across samples consistent with scaled sensor readings. Final byte is the common 1-byte suffix.)",
+          "reason": "Field trailer needs 1 bytes at 0x5e, but only 0 remain. (Magic 'L2A1' plus a 02 00 version word is shared by all files. Next byte is an ASCII length prefix followed by the name ('lab-a','bench-02','field-3','north'). A following u16 matches the number of 10-byte records (the detected period-10 repetition), e.g. 8 records for 'lab-a', 10 for 'bench-02'. Each record is 10 bytes: a u32 starting with 3C66/3D66/3E66/4066 (monotonic per file, likely a timestamp/counter), then two u16s (one increasing by ~50, one a small elapsed/ms value), and a final u16 sequence number that increases steadily (0x32,0x34,0x36...). The single shared trailing byte is left as unknown pending checksum evidence.)",
           "model": "glm-5p3",
-          "inputTokens": 2694,
-          "outputTokens": 5645,
-          "ms": 11659,
+          "inputTokens": 2566,
+          "outputTokens": 6594,
+          "ms": 15666,
           "failure": {
             "file": "sensor-1.l2a",
             "offset": 94,
             "expected": "truncated",
-            "actual": "Field voltage needs 2 bytes at 0x5e, but only 0 remain.",
-            "field": "voltage"
+            "actual": "Field trailer needs 1 bytes at 0x5e, but only 0 remain.",
+            "field": "trailer"
           }
         },
         {
-          "n": 3,
+          "n": 2,
           "verdict": "accepted",
           "what": "replace body",
           "result": "100% → 0% unexplained",
-          "reason": "Magic 'L2A1' + u16 version (0x0002) + length-prefixed ASCII station name + u16 record count that exactly matches the remaining bytes divided into 10-byte records (8/10/12/14 records for samples 0-3). Each 10-byte record splits into five LE u16s; first field increases by 600 per record (timestamp ms), second is a per-file constant tag (0x663C..0x6640), remaining three look like scaled sensor readings. The previous failure (voltage short at end) is resolved because recordCount bounds the array exactly.",
+          "reason": "Magic 'L2A1' + u16 version (0x0002) in all files, then u8 length + ASCII label ('lab-a', 'bench-02', 'field-3', 'north'). Next u16 is the record count (8, 10, 12, 14), each file exactly 14 + count*10 bytes, so there is no trailer; the 1-byte common suffix is the trailing 0x00 of the last record. Records are 10 bytes matching the period-10 finding: u16 timer (increments by 600 in sample 0), u16 per-file tag (0x663C/0x663D/0x663E/0x6640, constant within a file but varying between files so not a const node), u16 valueA, u16 valueB (both monotonically increasing), and u16 temp.",
           "model": "glm-5p3",
           "inputTokens": 1347,
-          "outputTokens": 2083,
-          "ms": 10774,
+          "outputTokens": 3639,
+          "ms": 13818,
           "after": {
             "unexplainedPct": 0,
-            "strongPct": 1.6,
+            "strongPct": 0,
             "rebuilt": 4
           }
         }
@@ -381,82 +375,68 @@
           "fields": [
             {
               "type": "const",
-              "hex": "4C324131",
-              "name": "magic"
+              "name": "magic",
+              "hex": "4C324131"
             },
             {
               "type": "int",
-              "bits": 16,
-              "signed": false,
-              "name": "version"
+              "name": "version",
+              "bits": 16
             },
             {
               "type": "int",
-              "bits": 8,
-              "signed": false,
-              "name": "nameLen"
+              "name": "nameLen",
+              "bits": 8
             },
             {
               "type": "text",
+              "name": "name",
               "encoding": "ascii",
-              "length": "nameLen",
-              "name": "stationName"
+              "length": "nameLen"
             },
             {
               "type": "int",
-              "bits": 16,
-              "signed": false,
               "name": "recordCount",
-              "derived": {
-                "countOf": "records"
-              }
+              "bits": 16
             },
             {
               "type": "array",
+              "name": "records",
               "count": "recordCount",
               "item": {
                 "type": "struct",
                 "fields": [
                   {
                     "type": "int",
+                    "name": "timeMs",
                     "bits": 16,
-                    "signed": false,
-                    "unit": "ms",
-                    "name": "timeMs"
+                    "scale": 0.001,
+                    "unit": "s"
                   },
                   {
                     "type": "int",
-                    "bits": 16,
-                    "signed": false,
-                    "name": "tagId"
+                    "name": "tag",
+                    "bits": 16
                   },
                   {
                     "type": "int",
-                    "bits": 16,
-                    "signed": false,
-                    "scale": 0.01,
-                    "unit": "V",
-                    "name": "voltage"
+                    "name": "valueA",
+                    "bits": 16
                   },
                   {
                     "type": "int",
-                    "bits": 16,
-                    "signed": false,
-                    "scale": 0.01,
-                    "unit": "mA",
-                    "name": "current"
+                    "name": "valueB",
+                    "bits": 16
                   },
                   {
                     "type": "int",
+                    "name": "temp",
                     "bits": 16,
-                    "signed": false,
                     "scale": 0.1,
-                    "unit": "°C",
-                    "name": "temperature"
+                    "unit": "°C"
                   }
                 ]
-              },
-              "name": "records"
+              }
             }
           ]
         }
@@ -489,46 +469,39 @@
       },
       "auto": {
         "mode": "nexus-auto",
-        "decoded": true,
+        "decoded": false,
         "rebuilt": 5,
         "total": 5,
         "heldOut": "passed",
-        "unexplainedPct": 0,
+        "unexplainedPct": 100,
         "strongPct": 0,
         "bordersCorrect": false,
+        "rootBordersCorrect": false,
+        "recordBordersCorrect": false,
         "provenWrong": 0,
         "trainingInvariant": true,
         "rounds": 3,
-        "acceptedRounds": 1,
-        "rejectedRounds": 2,
+        "acceptedRounds": 0,
+        "rejectedRounds": 3,
         "models": [
           "glm-5p3"
         ],
-        "inputTokens": 5373,
-        "outputTokens": 14008,
-        "ms": 42092,
-        "stopped": "solved",
-        "rootBordersCorrect": false,
-        "recordBordersCorrect": true
+        "inputTokens": 1368,
+        "outputTokens": 2569,
+        "ms": 25371,
+        "stopped": "no_progress"
       },
       "rounds": [
         {
           "n": 1,
           "verdict": "rejected",
-          "what": "replace body",
-          "result": "Patch could not be applied",
-          "reason": "root.fields[0]: every field needs a name (All four files share magic 'L2B2' (4C324232) plus version 01 00, a length-prefixed ASCII name ('cal-A', 'cal-BB', 'cal-CCC', 'cal-DDDD' matching nameLength 5/6/7/8), a channelCount of 3, then four constant u16 fields (0, 100, 200, 100) with one varying u16, followed by a recordCount u16 that matches the number of 8-byte records to file end. Records are exactly 8 bytes: u32 unix timestamp, u16 value, u8 channel (1..3 cycling, consistent with channelCount=3), u8 flag=1. One trailing byte remains unknown (possibly a checksum).)",
-          "model": "glm-5p3",
-          "inputTokens": 2623,
-          "outputTokens": 7040,
-          "ms": 16295,
-          "failure": {
-            "file": "export-1.l2b",
-            "offset": 0,
-            "expected": "valid RDL",
-            "actual": "root.fields[0]: every field needs a name",
-            "field": "description"
-          }
+          "what": "Model output",
+          "result": "Reply was not a usable patch",
+          "reason": "Nexus Auto did not return a usable patch. The current description is unchanged; try again.",
+          "model": "unknown",
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "ms": 0
         },
         {
           "n": 2,
@@ -543,18 +516,20 @@
         },
         {
           "n": 3,
-          "verdict": "accepted",
+          "verdict": "rejected",
           "what": "replace body",
-          "result": "100% → 0% unexplained",
-          "reason": "Magic 'L2B2' + version 1. Byte 6 equals nameLen (cal-A/BB/CCC/DDDD each = nameLen+4 incl. 'cal-' prefix at 0x07). Then uint32 channel count 3 (records cycle channels 1-3), a flag byte, five uint16 config values, then fixed 8-byte records: unix timestamp, int16 value, channel, type. Trailing byte kept via array toEnd minus... records consume to offset 90.",
+          "result": "Parse failed at 0x0059 in export-1.l2b",
+          "reason": "Field timestamp needs 4 bytes at 0x59, but only 2 remain. (Magic 'L2B2' (4C324232) plus fixed 01 00 version prefix in all files, then a length-prefixed ASCII name (e.g. 'cal-A'), a constant 5-byte parameter block (03 00 00 00 00), followed by fixed 8-byte records to end-of-file. Each record is a little-endian unix timestamp (values like DC 97 7A 66 = 0x667A97DC, plausible 2024 dates), a uint16 value (B0 04 = 1200, A3 05, FF 05, 23 06), and two uint8 fields (channel 01-03 and flag, matching the '03' in the parameter block). The 8-byte period finding and the 'common suffix' (the final flag byte of the last record) are both explained by this record layout.)",
           "model": "glm-5p3",
-          "inputTokens": 2750,
-          "outputTokens": 6968,
-          "ms": 18689,
-          "after": {
-            "unexplainedPct": 0,
-            "strongPct": 0,
-            "rebuilt": 4
+          "inputTokens": 1368,
+          "outputTokens": 2569,
+          "ms": 11765,
+          "failure": {
+            "file": "export-1.l2b",
+            "offset": 89,
+            "expected": "truncated",
+            "actual": "Field timestamp needs 4 bytes at 0x59, but only 2 remain.",
+            "field": "timestamp"
           }
         }
       ],
@@ -565,91 +540,9 @@
           "type": "struct",
           "fields": [
             {
-              "type": "const",
-              "hex": "4C324232",
-              "name": "magic"
-            },
-            {
-              "type": "int",
-              "bits": 16,
-              "name": "version"
-            },
-            {
-              "type": "int",
-              "bits": 8,
-              "name": "nameLen"
-            },
-            {
-              "type": "text",
-              "encoding": "ascii",
-              "length": "nameLen",
-              "name": "name"
-            },
-            {
-              "type": "int",
-              "bits": 32,
-              "name": "channelCount"
-            },
-            {
-              "type": "int",
-              "bits": 8,
-              "name": "flags"
-            },
-            {
-              "type": "int",
-              "bits": 16,
-              "name": "minValue"
-            },
-            {
-              "type": "int",
-              "bits": 16,
-              "name": "spanValue"
-            },
-            {
-              "type": "int",
-              "bits": 16,
-              "name": "maxValue"
-            },
-            {
-              "type": "int",
-              "bits": 16,
-              "name": "baseValue"
-            },
-            {
-              "type": "int",
-              "bits": 16,
-              "name": "interval"
-            },
-            {
-              "type": "array",
-              "count": "toEnd",
-              "item": {
-                "type": "struct",
-                "fields": [
-                  {
-                    "type": "time",
-                    "bits": 32,
-                    "epoch": "unix-s",
-                    "name": "timestamp"
-                  },
-                  {
-                    "type": "int",
-                    "bits": 16,
-                    "name": "value"
-                  },
-                  {
-                    "type": "int",
-                    "bits": 8,
-                    "name": "channel"
-                  },
-                  {
-                    "type": "int",
-                    "bits": 8,
-                    "name": "recordType"
-                  }
-                ]
-              },
-              "name": "records"
+              "name": "body",
+              "type": "unknown",
+              "length": "toEnd"
             }
           ]
         }
@@ -689,6 +582,8 @@
         "unexplainedPct": 100,
         "strongPct": 0,
         "bordersCorrect": false,
+        "rootBordersCorrect": false,
+        "recordBordersCorrect": false,
         "provenWrong": 0,
         "trainingInvariant": true,
         "rounds": 3,
@@ -697,10 +592,8 @@
         "models": [],
         "inputTokens": 0,
         "outputTokens": 0,
-        "ms": 20802,
-        "stopped": "no_progress",
-        "rootBordersCorrect": false,
-        "recordBordersCorrect": false
+        "ms": 20788,
+        "stopped": "no_progress"
       },
       "rounds": [
         {
@@ -786,6 +679,8 @@
         "unexplainedPct": 100,
         "strongPct": 0,
         "bordersCorrect": false,
+        "rootBordersCorrect": false,
+        "recordBordersCorrect": false,
         "provenWrong": 0,
         "trainingInvariant": true,
         "rounds": 3,
@@ -794,12 +689,10 @@
         "models": [
           "glm-5p3"
         ],
-        "inputTokens": 8129,
-        "outputTokens": 7226,
-        "ms": 29691,
-        "stopped": "no_progress",
-        "rootBordersCorrect": false,
-        "recordBordersCorrect": false
+        "inputTokens": 8049,
+        "outputTokens": 9793,
+        "ms": 21480,
+        "stopped": "no_progress"
       },
       "rounds": [
         {
@@ -807,11 +700,11 @@
           "verdict": "rejected",
           "what": "replace body",
           "result": "Patch could not be applied",
-          "reason": "root.fields[0]: every field needs a name (20-byte header (magic L3B2, version, record count, data offset, 10 pad bytes) followed by 10-byte records (type const 01, unix timestamp, small value byte, consts 07/01, 2 pad bytes) and a trailing crc32.)",
+          "reason": "root.fields[0]: every field needs a name (Header is 20 bytes: magic 'L3B2', version u16 (01 00), record count u16 at 0x0006, data offset u16 at 0x0008 (0x0014), then 10 zero bytes. Records are 10-byte structs: u8 marker 0x01, u32 LE unix timestamp (matching 2024-09-05 increasing values), u8 value, and constant tail 07 01 00 00. Trailing u32 is crc32 over the whole file.)",
           "model": "glm-5p3",
-          "inputTokens": 1977,
-          "outputTokens": 599,
-          "ms": 3231,
+          "inputTokens": 3993,
+          "outputTokens": 5106,
+          "ms": 7825,
           "failure": {
             "file": "frame-1.l3b",
             "offset": 0,
@@ -824,37 +717,30 @@
           "n": 2,
           "verdict": "rejected",
           "what": "replace body",
-          "result": "Parse failed at 0x0038 in frame-1.l3b",
-          "reason": "Field flags expects constant 07, but found 04 at 0x38. (Header is 20 bytes: magic 'L3B2', version 1, u16 record count at 0x0006, u16 data offset 0x0014 at 0x0008, then 10 reserved zero bytes. Records are 10-byte entries with a u32 unix timestamp at offset 1, a small value byte at offset 6 area, and a trailing crc32 over the whole file.)",
+          "result": "Parse failed at 0x003B in frame-1.l3b",
+          "reason": "Field reserved is padding, but byte 0x3b is not zero. (Matches size formula 20+10n+4, count at 0x0006, data offset 0x0014 at 0x0008, unix-s timestamps at record offset 1, constant trailing zero pair at record offset 8, and CRC32 over the whole file in the last 4 bytes.)",
           "model": "glm-5p3",
           "inputTokens": 4056,
-          "outputTokens": 5541,
-          "ms": 11977,
+          "outputTokens": 4687,
+          "ms": 6224,
           "failure": {
             "file": "frame-1.l3b",
-            "offset": 56,
-            "expected": "const_mismatch",
-            "actual": "Field flags expects constant 07, but found 04 at 0x38.",
-            "field": "flags"
+            "offset": 59,
+            "expected": "pad_not_zero",
+            "actual": "Field reserved is padding, but byte 0x3b is not zero.",
+            "field": "reserved"
           }
         },
         {
           "n": 3,
           "verdict": "rejected",
-          "what": "replace body",
-          "result": "Parse failed at 0x0032 in frame-1.l3b",
-          "reason": "Field recordStart expects constant 01, but found 02 at 0x32. (Header is 20 bytes: magic 'L3B2', version 01 00, record count (u16 at 6), data offset (u16 at 8 = 0x14), 10 zero pad bytes. Records are 10 bytes: 01, unix timestamp, value u8, flags u8 (varies 07/04), marker 01, two zero bytes. File ends with crc32 over all preceding bytes.)",
-          "model": "glm-5p3",
-          "inputTokens": 2096,
-          "outputTokens": 1086,
-          "ms": 14051,
-          "failure": {
-            "file": "frame-1.l3b",
-            "offset": 50,
-            "expected": "const_mismatch",
-            "actual": "Field recordStart expects constant 01, but found 02 at 0x32.",
-            "field": "recordStart"
-          }
+          "what": "Model output",
+          "result": "Reply was not a usable patch",
+          "reason": "Nexus Auto did not return a usable patch. The current description is unchanged; try again.",
+          "model": "unknown",
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "ms": 0
         }
       ],
       "rdl": {

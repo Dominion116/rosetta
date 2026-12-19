@@ -79,28 +79,28 @@ See [`examples/spc/spc.rdl.json`](examples/spc/spc.rdl.json) for a complete desc
 
 ## Benchmark results (PRD 13.2)
 
-Run on 19 December 2026 against the production `POST /api/propose`, with six seeded generated formats (two per level), five samples each and the last sample held out. No hints or anchors were given. Settings: model `auto`, at most 12 rounds, stop after 3 rounds without progress. Raw results are in [`bench/results/latest.json`](bench/results/latest.json).
+Run on 19 December 2026 (17:12 UTC) against the production `POST /api/propose`, with six seeded generated formats (two per level), five samples each and the last sample held out. No hints or anchors were given. Settings: model `auto`, at most 12 rounds, stop after 3 rounds without progress. Raw results are in [`bench/results/latest.json`](bench/results/latest.json). This was the second run that day; results vary between runs because Nexus Auto chooses different models. In the earlier run `level2b-31` decoded exactly but with wrong root borders; in this run it failed.
 
 | Format | Level | Analysers only | Nexus Auto |
 |---|---|---|---|
-| `level1-7` | 1 | Decoded, borders correct, 0% unexplained | Decoded, borders correct, 0% unexplained, 1 round, `deepseek-v4p1-flash-1214-ultrafast`, 2.5 s |
-| `level1b-11` | 1 | Decoded, borders correct, 0% unexplained | Decoded, 0% unexplained, 1 round, `deepseek-v4p1-flash-1214-ultrafast`, 1.9 s; record borders wrong (merged status and pad into one 2-byte const) |
-| `level2a-21` | 2 | Not decoded, 100% unexplained | Decoded, 0% unexplained, 3 rounds, `glm-5p3`, 30.4 s; record borders wrong (split the 4-byte time into two `u16` fields) |
-| `level2b-31` | 2 | Not decoded, 100% unexplained | Decoded, 0% unexplained, 3 rounds, `glm-5p3`, 42.1 s; root borders wrong (calibration table not grouped as an array; record borders correct) |
+| `level1-7` | 1 | Decoded, borders correct, 0% unexplained | Decoded, borders correct, 0% unexplained, 1 round, `deepseek-v4p1-flash-1214-ultrafast`, 2.4 s |
+| `level1b-11` | 1 | Decoded, borders correct, 0% unexplained | Decoded, borders correct, 0% unexplained, 1 round, `deepseek-v4p1-flash-1214-ultrafast`, 2.4 s |
+| `level2a-21` | 2 | Not decoded, 100% unexplained | Decoded, 0% unexplained, 2 rounds (1 accepted, 1 rejected), `glm-5p3`, 29.8 s; record borders wrong (field segmentation in records) |
+| `level2b-31` | 2 | Not decoded, 100% unexplained | Not decoded; two unusable replies and one patch that parsed past the end of the file, 3 rounds, 25.4 s |
 | `level3a-41` | 3 | Not decoded, 100% unexplained | Not decoded; three rounds returned unusable patches, 20.8 s |
-| `level3b-51` | 3 | Not decoded, 33.2% unexplained, held-out failed | Not decoded; three rejected patches (treated record `kind` as a constant, no switch for record variants), 29.7 s |
+| `level3b-51` | 3 | Not decoded, 33.2% unexplained, held-out failed | Not decoded; three rejected patches (header padding mismatch and unusable replies), 21.5 s |
 
 | PRD 13.2 measure | Result |
 |---|---|
 | Accepted descriptions that rebuild every training file | 100% (the loop never kept a patch that failed the rebuild check) |
-| Decoded formats (0% unexplained and held-out passed) | Analysers only: 2 of 6 (both level 1). Nexus Auto: 4 of 6 (both level 1 and both level 2). |
-| Level 1 formats with correct field borders | Analysers only: 2 of 2. Nexus Auto: 1 of 2 (target 4 of 4). |
-| Level 2 formats with correct field borders | Nexus Auto: 0 of 2 whole-description (record borders correct on 1 of 2; target 3 of 4). |
+| Decoded formats (0% unexplained and held-out passed) | Analysers only: 2 of 6 (both level 1). Nexus Auto: 3 of 6 (both level 1 and `level2a-21`). |
+| Level 1 formats with correct field borders | Analysers only: 2 of 2. Nexus Auto: 2 of 2 (target 4 of 4). |
+| Level 2 formats with correct field borders | Nexus Auto: 0 of 2 whole-description (root borders correct on `level2a-21`, record borders wrong; target 3 of 4). |
 | Level 3 formats with correct field borders | Nexus Auto: 0 of 2 (target 1 of 4). |
 | Fields labelled Proven that are actually wrong | 0 in every run. |
-| Median Nexus Auto run time | 25.2 s (target under 90 s); analysers-only runs took under 5 ms. |
+| Median Nexus Auto run time | 21.1 s (target under 90 s); analysers-only runs took under 5 ms. |
 
-**What it could not do:** the fixed rules alone cannot handle variable headers, offsets or checksums, so they stopped at level 1. Nexus Auto decoded both level 2 formats exactly but chose wrong semantic field borders in places: it split a 32-bit timestamp into two 16-bit fields, merged a status byte and a padding byte into one constant, and listed a calibration table as separate header fields instead of an array. Neither method decoded level 3: one format received three unusable model replies, and the other failed on record variants because the model modelled the record `kind` as a constant instead of a switch. Exact rebuilding and 0% unexplained do not by themselves prove that field borders are semantically right; the border check is reported separately for that reason.
+**What it could not do:** the fixed rules alone cannot handle variable headers, offsets or checksums, so they stopped at level 1. Nexus Auto decoded `level2a-21` exactly but got the record field borders wrong, and on this run it failed `level2b-31` after two unusable replies and one patch that overran the file. Neither method decoded level 3: `level3a-41` received three unusable model replies, and `level3b-51` failed on header padding and unusable replies instead of modelling record variants. Exact rebuilding and 0% unexplained do not by themselves prove that field borders are semantically right; the border check is reported separately for that reason.
 
 Other verified checks:
 
