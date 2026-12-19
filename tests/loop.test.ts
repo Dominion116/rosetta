@@ -174,6 +174,15 @@ describe("patch application and digest limits", () => {
     expect(() => applyPatch(start, { ops: [{ op: "rename", target: "missing", name: "x" }], reason: "bad", findings: [] })).toThrow();
   });
 
+  it("flattens an anonymous struct in replace and accepts a checksum to a field ending at the checksum", () => {
+    const replaced = applyPatch(INITIAL_RDL, {
+      ops: [{ op: "replace", target: "body", fields: [{ type: "struct", fields: [{ name: "magic", type: "const", hex: "544C4F47" }, { name: "rest", type: "unknown", length: "toEnd" }] }] as unknown as Record<string, unknown>[] }],
+      reason: "wrapped",
+      findings: [],
+    });
+    expect(replaced.root.type === "struct" && replaced.root.fields.map((f) => f.name)).toEqual(["magic", "rest"]);
+  });
+
   it("caps findings, excerpts and failures in the digest", () => {
     const big: Sample = { name: "big", bytes: new Uint8Array(5000) };
     const files = Array.from({ length: 12 }, (_, i) => ({ name: `f${i}`, bytes: big.bytes }));

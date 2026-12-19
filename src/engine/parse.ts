@@ -550,7 +550,7 @@ function parseChecksum(
   const endian: Endian = encoding.endsWith("be") ? "be" : "le";
   const stored = Number(encoding === "u8" ? readUnsigned(raw, "le") : readUnsigned(raw, endian));
   const from = resolveRangeOffset(node.from, 0, parentScope, name, start);
-  const to = node.to === undefined || node.to === "self" || node.to === name ? start : resolveRangeOffset(node.to, start, parentScope, name, start);
+  const to = node.to === undefined || node.to === "self" || node.to === name ? start : resolveToOffset(node.to, parentScope, name, start);
   if (to < from) throw new ParseError(`Checksum ${name} has a negative range.`, "invalid_range", start, name);
   const computed = computeChecksum(node.algorithm, cursor.bytes.subarray(from, to));
   if (computed !== stored) {
@@ -575,6 +575,16 @@ function parseChecksum(
   };
 }
 
+function resolveToOffset(ref: string | number, scopeChain: Scope[], field: string, checksumStart: number): number {
+  if (typeof ref === "number") return ref;
+  if (ref === "start") return 0;
+  if (ref === "self") return checksumStart;
+  const entry = lookup(scopeChain, ref);
+  if (!entry) throw new ParseError(`Field ${field} refers to unknown field "${ref}".`, "unknown_reference", checksumStart, field);
+  // A field whose end touches the checksum (for example an array of records) means "up to its end".
+  return entry.end === checksumStart ? entry.end : entry.start;
+}
+
 function resolveRangeOffset(
   ref: string | number | undefined,
   fallback: number,
@@ -582,7 +592,8 @@ function resolveRangeOffset(
   field: string,
   offset: number,
 ): number {
-  if (ref === undefined || ref === "start") return fallback;
+  if (ref === undefined) return fallback;
+  if (ref === "start") return 0;
   if (typeof ref === "number") return ref;
   if (ref === "self") return offset;
   const entry = lookup(scopeChain, ref);

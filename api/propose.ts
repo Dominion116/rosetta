@@ -107,6 +107,7 @@ const SYSTEM_PROMPT = [
   '- const: {"type":"const","hex":"544C4F47"}',
   '- array: {"type":"array","count":N|"fieldName"|"toEnd","item":Node}',
   '- checksum: {"type":"checksum","algorithm":"crc32|adler32|crc16-ccitt-false|crc16-modbus|crc16-arc|sum8|xor8","from":"start","to":"fieldName"}',
+  "For a trailing checksum, set to to the checksum field's own name (or the last data field before it).",
   '- time: {"type":"time","bits":32|64,"epoch":"unix-s|unix-ms|filetime|ole"}',
   '- unknown: {"type":"unknown","length":N|"toEnd"} ; pad: {"type":"pad","length":N|"toEnd"}',
   "The description must parse and rebuild every training file byte for byte. Cover every byte in order.",
