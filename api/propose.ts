@@ -9,7 +9,7 @@
  * The API key lives only in Vercel's environment as FIREWORKS_API_KEY and is
  * never returned in a response or written to a log.
  */
-import { z } from "zod";
+import { modelOutputSchema, proposeRequestSchema, type Patch, type ProposeRequest } from "../src/loop/schema";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -17,66 +17,8 @@ const FIREWORKS_BASE =
   process.env.FIREWORKS_API_BASE ?? "https://api.fireworks.ai/inference/v1";
 const MODEL = "auto";
 const MAX_BODY_BYTES = 64 * 1024;
-const MAX_EXCERPT_BYTES = 4 * 1024;
 const MAX_OUTPUT_TOKENS = 2048;
 const UPSTREAM_TIMEOUT_MS = 25_000;
-
-const patchOpSchema = z
-  .looseObject({ op: z.enum(["replace", "retype", "split", "rename", "setDerived"]) })
-  .refine((value) => JSON.stringify(value).length <= 8 * 1024, {
-    message: "patch operation is too large",
-  });
-
-const requestSchema = z.object({
-  runId: z.string().min(1).max(100),
-  round: z.number().int().min(1).max(12),
-  mode: z.enum(["structure", "naming"]),
-  description: z.record(z.string(), z.unknown()),
-  findings: z.array(z.record(z.string(), z.unknown())).max(40),
-  excerpts: z
-    .array(
-      z.object({
-        sample: z.number().int().min(0),
-        offset: z.number().int().min(0),
-        hex: z
-          .string()
-          .max(MAX_EXCERPT_BYTES * 2)
-          .regex(/^[0-9a-fA-F]*$/, "hex must contain only hexadecimal digits"),
-      }),
-    )
-    .max(16)
-    .refine(
-      (excerpts) =>
-        excerpts.reduce((sum, excerpt) => sum + excerpt.hex.length / 2, 0) <=
-        MAX_EXCERPT_BYTES,
-      { message: "excerpts exceed 4 KB in total" },
-    ),
-  anchors: z
-    .array(
-      z.object({
-        sample: z.number().int().min(0),
-        value: z.string().max(200),
-        label: z.string().max(200).optional(),
-        hits: z.array(z.number().int().min(0)).max(100),
-      }),
-    )
-    .max(20),
-  failures: z.array(z.record(z.string(), z.unknown())).max(5),
-  note: z.string().max(500).optional(),
-});
-
-const patchSchema = z.object({
-  ops: z.array(patchOpSchema).min(1).max(50),
-  reason: z.string().min(1).max(1000),
-  findings: z.array(z.string().max(500)).max(20).default([]),
-});
-
-const modelOutputSchema = z.object({
-  patches: z.array(patchSchema).min(1).max(3),
-});
-
-type ProposeRequest = z.infer<typeof requestSchema>;
-type Patch = z.infer<typeof patchSchema>;
 
 type ErrorCode =
   | "invalid_request"
@@ -90,13 +32,26 @@ function fail(status: number, code: ErrorCode, message: string): Response {
 }
 
 const SYSTEM_PROMPT = [
-  "You help Rosetta describe unknown binary file formats.",
-  "You receive a digest: the current JSON description (RDL), analyser findings,",
-  "short hex excerpts, known values and previous failures.",
-  "Return a patch that explains more bytes or strengthens evidence.",
-  "Reply with one JSON object only, no prose and no code fences, shaped like:",
-  '{"patches":[{"ops":[{"op":"replace","path":"...","fields":[]}],"reason":"...","findings":["..."]}]}',
-  "Allowed op names: replace, retype, split, rename, setDerived.",
+  "You help Rosetta describe unknown binary file formats in RDL (Rosetta Description Language).",
+  "You receive a digest: the current JSON description, analyser findings, short hex excerpts,",
+  "known values and previous failures. Return a patch that explains more bytes or strengthens evidence.",
+  "Reply with one JSON object only, no prose and no code fences:",
+  '{"patches":[{"ops":[{"op":"replace","target":"body","fields":[ ...RDL nodes... ]}],"reason":"...","findings":["..."]}]}',
+  "Patch ops: replace (replace a field with a list of RDL nodes, usually the unknown 'body' field),",
+  "split (same as replace), retype (replace a field with {node: Node}), rename ({name, unit}),",
+  "setDerived (set an int field's derived: {countOf|lengthOf|offsetOf|fileSize, add?}).",
+  "RDL nodes (every field needs a name):",
+  '- struct: {"type":"struct","fields":[...]}',
+  '- int: {"type":"int","bits":8|16|32|64,"signed":bool,"scale":0.01,"unit":"°C","derived":{"countOf":"records"}}',
+  '- float: {"type":"float","bits":32|64}',
+  '- text: {"type":"text","encoding":"ascii|utf8|utf16le","length":N|"fieldName"|"toEnd"} or "zeroTerminated":true',
+  '- const: {"type":"const","hex":"544C4F47"}',
+  '- array: {"type":"array","count":N|"fieldName"|"toEnd","item":Node}',
+  '- checksum: {"type":"checksum","algorithm":"crc32|adler32|crc16-ccitt-false|crc16-modbus|crc16-arc|sum8|xor8","from":"start","to":"fieldName"}',
+  '- time: {"type":"time","bits":32|64,"epoch":"unix-s|unix-ms|filetime|ole"}',
+  '- unknown: {"type":"unknown","length":N|"toEnd"} ; pad: {"type":"pad","length":N|"toEnd"}',
+  "The description must parse and rebuild every training file byte for byte. Cover every byte in order.",
+  "Use derived fields for lengths/counts/offsets that the writer should recalculate. Use const for fixed magic bytes.",
   "Give 1 to 3 alternative patches. Never invent bytes that are not in the digest.",
 ].join("\n");
 
@@ -290,7 +245,7 @@ export async function POST(request: Request): Promise<Response> {
     return fail(400, "invalid_request", "The request body must be valid JSON.");
   }
 
-  const parsed = requestSchema.safeParse(json);
+  const parsed = proposeRequestSchema.safeParse(json);
   if (!parsed.success) {
     return fail(
       400,
