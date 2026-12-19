@@ -77,16 +77,38 @@ Rosetta uses a small JSON description language internally and validates it with 
 
 See [`examples/spc/spc.rdl.json`](examples/spc/spc.rdl.json) for a complete description.
 
-## Results
+## Benchmark results (PRD 13.2)
+
+Run on 19 December 2026 against the production `POST /api/propose`, with six seeded generated formats (two per level), five samples each and the last sample held out. No hints or anchors were given. Settings: model `auto`, at most 12 rounds, stop after 3 rounds without progress. Raw results are in [`bench/results/latest.json`](bench/results/latest.json).
+
+| Format | Level | Analysers only | Nexus Auto |
+|---|---|---|---|
+| `level1-7` | 1 | Decoded, borders correct, 0% unexplained | Decoded, borders correct, 0% unexplained, 1 round, `deepseek-v4p1-flash-1214-ultrafast`, 2.5 s |
+| `level1b-11` | 1 | Decoded, borders correct, 0% unexplained | Decoded, 0% unexplained, 1 round, `deepseek-v4p1-flash-1214-ultrafast`, 1.9 s; record borders wrong (merged status and pad into one 2-byte const) |
+| `level2a-21` | 2 | Not decoded, 100% unexplained | Decoded, 0% unexplained, 3 rounds, `glm-5p3`, 30.4 s; record borders wrong (split the 4-byte time into two `u16` fields) |
+| `level2b-31` | 2 | Not decoded, 100% unexplained | Decoded, 0% unexplained, 3 rounds, `glm-5p3`, 42.1 s; root borders wrong (calibration table not grouped as an array; record borders correct) |
+| `level3a-41` | 3 | Not decoded, 100% unexplained | Not decoded; three rounds returned unusable patches, 20.8 s |
+| `level3b-51` | 3 | Not decoded, 33.2% unexplained, held-out failed | Not decoded; three rejected patches (treated record `kind` as a constant, no switch for record variants), 29.7 s |
+
+| PRD 13.2 measure | Result |
+|---|---|
+| Accepted descriptions that rebuild every training file | 100% (the loop never kept a patch that failed the rebuild check) |
+| Decoded formats (0% unexplained and held-out passed) | Analysers only: 2 of 6 (both level 1). Nexus Auto: 4 of 6 (both level 1 and both level 2). |
+| Level 1 formats with correct field borders | Analysers only: 2 of 2. Nexus Auto: 1 of 2 (target 4 of 4). |
+| Level 2 formats with correct field borders | Nexus Auto: 0 of 2 whole-description (record borders correct on 1 of 2; target 3 of 4). |
+| Level 3 formats with correct field borders | Nexus Auto: 0 of 2 (target 1 of 4). |
+| Fields labelled Proven that are actually wrong | 0 in every run. |
+| Median Nexus Auto run time | 25.2 s (target under 90 s); analysers-only runs took under 5 ms. |
+
+**What it could not do:** the fixed rules alone cannot handle variable headers, offsets or checksums, so they stopped at level 1. Nexus Auto decoded both level 2 formats exactly but chose wrong semantic field borders in places: it split a 32-bit timestamp into two 16-bit fields, merged a status byte and a padding byte into one constant, and listed a calibration table as separate header fields instead of an array. Neither method decoded level 3: one format received three unusable model replies, and the other failed on record variants because the model modelled the record `kind` as a constant instead of a switch. Exact rebuilding and 0% unexplained do not by themselves prove that field borders are semantically right; the border check is reported separately for that reason.
+
+Other verified checks:
 
 | Check | Result |
 |---|---|
-| Generated level 1 format (seed 7, 5 files, one held out, no hints) | Decoded in 1 round by `deepseek-v4p1-flash-1214-ultrafast`; rebuilt 5 / 5; held-out passed; 0% unexplained; field borders matched ground truth. |
-| Real SPC spectra (7 files, handwritten RDL) | Rebuilt 7 / 7; held-out `MERC.SPC` passed; 0% unexplained; 0.5% proven or anchored (3 derived fields Proven, `firstX` Anchored). |
+| Real SPC spectra (7 files, handwritten RDL) | Rebuilt 7 / 7; held-out `MERC.SPC` passed; 0% unexplained; 0.5% proven or anchored. |
 | Data logger live loop (production UI) | Rebuilt 5 / 5; held-out passed; 0% unexplained; 14.5% proven or anchored. |
-| Engine and loop tests | 36 passing in CI (`npm test`); 1 live benchmark skipped unless `PROPOSE_URL` is set. |
-
-The full seeded benchmark suite (development and test formats across three levels) is being prepared for the final submission; this README will publish the real numbers, including failures.
+| Engine and loop tests | 36 passing in CI (`npm test`); the two live benchmark suites are skipped unless `PROPOSE_URL` is set. |
 
 ## Getting started
 
@@ -100,10 +122,11 @@ npm test           # vitest: engine, SPC rebuild, loop, analysers
 npm run build      # production bundle
 ```
 
-To run the live level 1 benchmark against a deployed `/api/propose`:
+To run the live benchmarks against a deployed `/api/propose`:
 
 ```bash
-PROPOSE_URL=https://rosetta-lake.vercel.app/api/propose npm run bench:level1
+PROPOSE_URL=https://rosetta-lake.vercel.app/api/propose npm run bench:level1  # one level 1 format
+PROPOSE_URL=https://rosetta-lake.vercel.app/api/propose npm run bench         # all six formats, both modes
 ```
 
 The SPC sample files are downloaded at runtime and in tests (cached under `tests/.cache/`, ignored by git). They are not committed to this repository.
@@ -160,19 +183,26 @@ docs/ground-truth-spc.md  SPC layout notes (never sent to the model)
 - **Files stay in the browser.** Only bounded digests leave it.
 - **Stateless server.** No database, no logging of excerpts, notes or prompts.
 - **Bounded work.** 1 MB per file, 100,000 array items, nesting depth 8 and a 2-second parse limit.
+- **Per-visitor rate limit.** `/api/propose` allows 40 requests per 10 minutes per visitor address. The limit is kept in memory on each stateless function instance, so it is best effort; the real ceiling is the Fireworks account spending cap.
 - **Separate billing.** Nexus and the Fireworks platform use separate accounts. A platform key does not carry a Nexus plan; app calls are billed to the Fireworks platform account. See [`docs/nexus.md`](docs/nexus.md).
 
-## Nexus and AI disclosure
+## Nexus
 
 Rosetta is an entry for the **Fireworks Ultra-fast Buildathon** (Indie track, Open + closed model option).
 
-- **Building Rosetta:** the code was written with Claude Code connected to Nexus Auto. The coding agent session was served by `deepseek-v4p1-flash-1214-ultrafast`. The repository setup, landing page and Codespaces container were done before Nexus was connected.
+- **Building Rosetta:** the code was written with Claude Code connected to Nexus Auto. The coding agent session was served by `deepseek-v4p1-flash-1214-ultrafast`.
 - **Inside Rosetta:** `/api/propose` calls Nexus Auto (`model: "auto"`) and records the served `model`, token use and time in the round trail. Live app calls were served by `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3`.
-- **Disclosure:** the PRD, handover and SPC research notes were drafted with Claude on 16–18 December, before Nexus was connected. None of that is code.
+
+## AI assistance
+
+- The PRD, handover and SPC research notes were drafted with Claude on 16–18 December, before Nexus was connected. None of that is code.
+- The repository setup, landing page and Codespaces container were done before Nexus was connected.
+- Rosetta's code was written with Claude Code connected to Nexus Auto; the coding agent session was served by `deepseek-v4p1-flash-1214-ultrafast`.
+- Live calls from the app to `/api/propose` were served by `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3`.
 - Daily tasks, models and changes are recorded in [`docs/nexus.md`](docs/nexus.md).
 
 ## Credits
 
-- **SPC sample files:** test data from [rohanisaac/spc](https://github.com/rohanisaac/spc), licensed GPL-3.0. The files are downloaded at runtime and in tests, not redistributed in this repository.
+- **SPC sample files:** test data from [rohanisaac/spc](https://github.com/rohanisaac/spc), licensed [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html). The files belong to that project and its original authors. They are downloaded at runtime by the app and at test time by the tests (cached under `tests/.cache/`), and are not committed or redistributed in this repository. The SPC format is publicly documented, so a model may already know it; the generated benchmark formats are the real test. This repository's own code is MIT-licensed; see [`LICENSE`](LICENSE).
 - **Kaitai Struct:** the compiler is GPL-3.0-or-later and is not shipped in this bundle. `.ksy` export is planned for P1.
 - **Design:** quiet precision with pale stone, architectural corners and colour reserved for evidence levels. See the [design system](https://rosetta-lake.vercel.app/design).

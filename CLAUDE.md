@@ -10,14 +10,14 @@ You give it 3 to 10 files in an unknown binary format. It works out the layout a
 
 The project has nothing to do with Tamga or any other folder in `mynuclearcode`, so keep its files here.
 
-## State on 18 December 2026
+## State on 19 December 2026
 
-- Written so far: `prd.md` (16 Dec) and this file.
-- Done 18 Dec: local git repository (`main`, no commits yet), private GitHub repository `Dominion116/rosetta` with description and 20 topics, remote `origin` set. Add the Vercel URL as the repository website once it exists.
-- Not started: code and a Vercel project.
-- The owner has a Nexus Pass (7 days of Nexus Pro, claimed 16 Dec). They were told to connect Claude Code to it with `nexus claude` in Git Bash before starting this session.
-- **First action:** ask the owner to confirm that `/model` shows Nexus Auto and that `nexus claude usage` lists this session. Do not write code before that. Nexus use is checked for prize eligibility, and work done outside Nexus does not count.
-- **Deadline:** submissions close **Monday 21 December, 07:59 UTC**. Aim to submit by **Sunday 20 December, 18:00 UTC**. The PRD's plan in section 14 assumed a start on 16 December, so it is two days behind. Use the compressed plan below.
+- **Live:** https://rosetta-lake.vercel.app (landing `/`, workbench `/app`, docs `/docs`, design `/design`, privacy `/privacy`, terms `/terms`). The Vercel URL is set as the repository website. The GitHub repository `Dominion116/rosetta` is still private; it must be made public in phase E before submitting.
+- **Done:** Phase A setup, Phase B UI, Phase C engine and Phase D loop. The Nexus connection was confirmed on 19 December: `nexus claude status` shows connection on and model `auto`; `nexus claude usage` lists session `80ab4c60`, served by `deepseek-v4p1-flash-1214-ultrafast`.
+- **Also done:** Byte Monogram logo across favicon, nav, footer and README; docs, privacy and terms pages; launch checklist (custom 404, per-route meta title/description, OG image, favicon set, robots.txt, sitemap.xml, hero CTA above the fold, sticky mobile CTA, loading and form error states); MIT `LICENSE`; README with SPC credit and AI assistance section; best-effort per-visitor rate limit on `/api/propose` (40 requests per 10 minutes); git history secret scan (0 matches).
+- **Benchmark (PRD 13.2), 19 Dec:** 6 generated formats (2 per level), 5 files each with one held out, each run with analysers only and with Nexus Auto. Analysers only decoded both level 1 formats; Nexus Auto decoded both level 1 and both level 2 formats; neither decoded level 3. Results, including border failures, are in README and `bench/results/latest.json`.
+- **SPC sample files:** fetched at runtime and in tests from `rohanisaac/spc` (GPL-3.0), not committed. This settles open question 1.
+- **Still to do (Phase E):** full 12-format test benchmark if time allows, video with a human speaker (including “My favorite feature about Fireworks Nexus is…”), redacted Nexus dashboard screenshot, make the repository public, submit. Aim Sunday 20 December 18:00 UTC; submissions close Monday 21 December 07:59 UTC. The 20 December 06:00 UTC checkpoint is met: a level 1 format is decoded alone, and level 2 also decoded in the benchmark.
 
 ## Compressed plan
 

@@ -172,8 +172,31 @@ manifest, `robots.txt`, `sitemap.xml`, hero CTAs above the fold, a sticky
 mobile CTA, loading states and form error states. Re-audited all routes at
 320–1440 px with no horizontal overflow.
 
+## 19 December 2026: Phase E benchmark and launch tasks
+
+- Ran the PRD 13.2 benchmark on six seeded generated formats (two per level),
+  five files each with one held out, each format run twice: analysers and fixed
+  rules alone, and with Nexus Auto through production `/api/propose`.
+  - Analysers only decoded both level 1 formats and nothing at level 2 or 3.
+  - Nexus Auto decoded both level 1 and both level 2 formats (0% unexplained,
+    held-out passed), served by `deepseek-v4p1-flash-1214-ultrafast` (level 1)
+    and `glm-5p3` (level 2). It failed both level 3 formats: three unusable
+    replies on `level3a`, and three rejected patches on `level3b` where it
+    treated the record `kind` as a constant instead of a switch.
+  - Field borders were not always semantically right even when rebuilding was
+    exact; the README reports every failure and `bench/results/latest.json`
+    holds the raw results.
+- Added an MIT `LICENSE`, strengthened the SPC sample-file credit in the README
+  (GPL-3.0 source, downloaded at runtime, not committed), added an AI assistance
+  section to the README matching this log, and updated the State section of
+  `CLAUDE.md`.
+- Added a best-effort per-visitor rate limit to `/api/propose`: 40 requests per
+  10 minutes per address, kept in memory per function instance, returning
+  `rate_limited` (429) with `Retry-After`. Tested with a mock upstream.
+- Scanned all 39 commits and tracked files for secret-like strings: 0 matches.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
 |---|---|---|---|
-| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (coding agent); `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3` (app calls) | Phase A (`api/propose.ts`, Vercel deploy, live test call), Phase B (mock runs, full workbench UI, responsive landing fixes), Phase C (RDL engine, SPC description, tests, CI, real engine evidence in the UI) and Phase D (analysers, digest, proposal loop, worker, live generated level 1 benchmark and UI loop) |
+| 19 Dec 2026 | `80ab4c60` | `deepseek-v4p1-flash-1214-ultrafast` (coding agent); `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3` (app calls) | Phase A (`api/propose.ts`, Vercel deploy, live test call), Phase B (mock runs, full workbench UI, responsive landing fixes), Phase C (RDL engine, SPC description, tests, CI, real engine evidence in the UI), Phase D (analysers, digest, proposal loop, worker, live generated level 1 benchmark and UI loop) and Phase E benchmark, licence, README, rate limit and secret scan |
