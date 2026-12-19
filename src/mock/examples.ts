@@ -623,7 +623,7 @@ function buildExportBase(): MockRun {
 /* States from PRD 9.4                                                 */
 /* ------------------------------------------------------------------ */
 
-function withState(base: MockRun, state: RunState): MockRun {
+export function applyMockState(base: MockRun, state: RunState): MockRun {
   if (state === "normal") return base;
   const heldOut = base.heldOutId !== null;
   const training = base.files.length - (heldOut ? 1 : 0);
@@ -735,7 +735,7 @@ export const EXAMPLES: MockExample[] = [
     filesLabel: "7 files",
     note: "Infrared spectra from a 1990s spectroscopy format. The format is publicly documented, so a model may already know it.",
     bar: BAR.spc as [EvidenceKey, number][],
-    build: (state) => withState((spcBase ??= buildSpcBase()), state),
+    build: (state) => applyMockState((spcBase ??= buildSpcBase()), state),
   },
   {
     id: "logger",
@@ -744,7 +744,7 @@ export const EXAMPLES: MockExample[] = [
     filesLabel: "5 files",
     note: "A format made up for the benchmark: a header, a record count, fixed records and a checksum. No model has seen it.",
     bar: BAR.logger as [EvidenceKey, number][],
-    build: (state) => withState((loggerBase ??= buildLoggerBase()), state),
+    build: (state) => applyMockState((loggerBase ??= buildLoggerBase()), state),
   },
   {
     id: "export",
@@ -753,7 +753,7 @@ export const EXAMPLES: MockExample[] = [
     filesLabel: "5 files",
     note: "Another made-up format, with a length-prefixed name and a calibration table before the readings.",
     bar: BAR.export as [EvidenceKey, number][],
-    build: (state) => withState((exportBase ??= buildExportBase()), state),
+    build: (state) => applyMockState((exportBase ??= buildExportBase()), state),
   },
 ];
 

@@ -6,3 +6,6 @@ dist/
 !.env.example
 *.log
 .DS_Store
+
+# Downloaded test fixtures (SPC sample files are fetched at test time)
+tests/.cache/

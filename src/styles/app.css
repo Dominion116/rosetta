@@ -966,3 +966,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.wb-engine-note {
+  margin-block-start: 6px;
+  font-size: var(--text-caption);
+  max-width: 72ch;
+}
+.eyebrow .badge {
+  margin-inline-start: var(--space-xs);
+  vertical-align: middle;
+}

@@ -61,7 +61,7 @@ export type MockOpenItem = {
 export type MockDigest = {
   findings: { id: string; kind: string; text: string }[];
   excerpts: { sample: number; offset: number; hex: string }[];
-  anchors: { sample: number; value: string; label?: string; hits: number[] }[];
+  anchors: { sample: number; value: string; label?: string; hits?: number[] }[];
 };
 
 export type RunState =
@@ -78,6 +78,8 @@ export type MockRun = {
   kind: string;
   state: RunState;
   recorded?: boolean;
+  /** "real" when fields, evidence and figures come from the RDL engine. */
+  engine?: "real" | "mock";
   files: MockFile[];
   heldOutId: string | null;
   heldOut: "waiting" | "passed" | "failed" | "none";

@@ -14,9 +14,11 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 export function Start({
+  busy,
   onExample,
   onFiles,
 }: {
+  busy: boolean;
   onExample: (id: string) => void;
   onFiles: (files: PickedFile[]) => void;
 }) {
@@ -127,7 +129,9 @@ export function Start({
           <h2 id="examples-pick-title" className="headline">
             Or start from an example
           </h2>
-          <p className="muted">Three sets with a full run ready to step through. Two are formats made up for the benchmark, so no model has seen them.</p>
+          <p className="muted">
+            {busy ? "Loading the example files…" : "Three sets with a full run ready to step through. Two are formats made up for the benchmark, so no model has seen them."}
+          </p>
         </div>
         <ul className="examples">
           {EXAMPLES.map((ex) => (

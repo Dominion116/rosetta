@@ -1,0 +1,190 @@
+{
+  "rdl": 1,
+  "endian": "le",
+  "root": {
+    "type": "struct",
+    "fields": [
+      {
+        "name": "flags",
+        "type": "const",
+        "hex": "20"
+      },
+      {
+        "name": "version",
+        "type": "const",
+        "hex": "4B"
+      },
+      {
+        "name": "experimentType",
+        "type": "int",
+        "bits": 8,
+        "ambiguous": "one u8 enum, or a u8 code plus a flag bit"
+      },
+      {
+        "name": "exponent",
+        "type": "int",
+        "bits": 8,
+        "signed": true,
+        "unit": "shared exponent"
+      },
+      {
+        "name": "points",
+        "type": "int",
+        "bits": 32,
+        "derived": {
+          "countOf": "yValues"
+        }
+      },
+      {
+        "name": "firstX",
+        "type": "float",
+        "bits": 64,
+        "unit": "cm⁻¹"
+      },
+      {
+        "name": "lastX",
+        "type": "float",
+        "bits": 64,
+        "unit": "cm⁻¹"
+      },
+      {
+        "name": "subfiles",
+        "type": "int",
+        "bits": 32
+      },
+      {
+        "name": "xUnits",
+        "type": "int",
+        "bits": 8,
+        "ambiguous": "u8 unit code or signed i8 code"
+      },
+      {
+        "name": "yUnits",
+        "type": "int",
+        "bits": 8
+      },
+      {
+        "name": "padA",
+        "type": "pad",
+        "length": 1
+      },
+      {
+        "name": "reserved",
+        "type": "int",
+        "bits": 8
+      },
+      {
+        "name": "date",
+        "type": "int",
+        "bits": 32,
+        "ambiguous": "packed date fields; hour and minute bits unconfirmed"
+      },
+      {
+        "name": "padB",
+        "type": "pad",
+        "length": 52
+      },
+      {
+        "name": "memo",
+        "type": "text",
+        "encoding": "ascii",
+        "length": 130
+      },
+      {
+        "name": "axisLabels",
+        "type": "text",
+        "encoding": "ascii",
+        "length": 24
+      },
+      {
+        "name": "padC",
+        "type": "pad",
+        "length": 6
+      },
+      {
+        "name": "logOffset",
+        "type": "int",
+        "bits": 32,
+        "derived": {
+          "offsetOf": "logLength"
+        }
+      },
+      {
+        "name": "padD",
+        "type": "pad",
+        "length": 260
+      },
+      {
+        "name": "subfileHeader",
+        "type": "struct",
+        "fields": [
+          {
+            "name": "pad1",
+            "type": "pad",
+            "length": 1
+          },
+          {
+            "name": "exponentCopy",
+            "type": "int",
+            "bits": 8
+          },
+          {
+            "name": "pad2",
+            "type": "pad",
+            "length": 30
+          }
+        ]
+      },
+      {
+        "name": "yValues",
+        "type": "array",
+        "count": "points",
+        "item": {
+          "type": "int",
+          "bits": 32,
+          "signed": true,
+          "scaleExp": {
+            "field": "exponent",
+            "bias": -32
+          }
+        }
+      },
+      {
+        "name": "logLength",
+        "type": "int",
+        "bits": 32,
+        "derived": {
+          "lengthOf": "logText",
+          "add": 67
+        }
+      },
+      {
+        "name": "logHeader",
+        "type": "struct",
+        "fields": [
+          {
+            "name": "magic",
+            "type": "const",
+            "hex": "0010000040"
+          },
+          {
+            "name": "padTail",
+            "type": "pad",
+            "length": 55
+          },
+          {
+            "name": "lineEnd",
+            "type": "const",
+            "hex": "200D0A"
+          }
+        ]
+      },
+      {
+        "name": "logText",
+        "type": "text",
+        "encoding": "ascii",
+        "length": "toEnd"
+      }
+    ]
+  }
+}
