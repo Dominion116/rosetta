@@ -138,7 +138,7 @@ export function AppFlow() {
       anchors,
       note: noteText.trim() || undefined,
       runId: `logger-${Date.now()}`,
-      propose: (request) => proposeViaApi(request, { signal: controller.signal }),
+      propose: (request) => proposeViaApi(request, { signal: controller.signal, timeoutMs: 75_000 }),
       analysers: runAnalysersInWorkerSafe,
       signal: controller.signal,
       onRound: (round) => {
