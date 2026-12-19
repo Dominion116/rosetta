@@ -1,7 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { buildCustomRun, exampleById, type MockRun, type RunState } from "../mock";
 import { buildSpcRealRun } from "../mock/spcReal";
+import { LOGGER_DEFAULT_ANCHOR, LOGGER_DEFAULT_NOTE, prepareLoggerRun } from "../mock/loggerLive";
+import { loggerSampleFiles } from "../mock/examples";
 import type { Anchor } from "../engine";
+import { runLoop } from "../loop/controller";
+import { proposeViaApi } from "../loop/client";
+import { runAnalysersInWorker } from "../analyse/workerRunner";
+import { buildRunFromLoop, mapLoopRound, mergeAnalysisIntoRun } from "../loop/toRun";
 import { Prepare } from "./Prepare";
 import { Result } from "./Result";
 import { Start } from "./Start";
@@ -11,6 +17,9 @@ import type { KnownValue, PickedFile } from "./types";
 type Screen = "start" | "prepare" | "workbench" | "result";
 
 const SPC_DEFAULT_KNOWN: KnownValue[] = [{ id: "kv-init-0", value: "15820", file: 0, label: "First wavenumber" }];
+const LOGGER_DEFAULT_KNOWN: KnownValue[] = [
+  { id: "kv-init-0", value: LOGGER_DEFAULT_ANCHOR.value, file: LOGGER_DEFAULT_ANCHOR.sample, label: LOGGER_DEFAULT_ANCHOR.label ?? "" },
+];
 
 function toAnchors(known: KnownValue[]): Anchor[] {
   return known.map((k) => ({ sample: k.file, value: k.value, label: k.label || undefined }));
@@ -27,16 +36,29 @@ export function AppFlow() {
   const [run, setRun] = useState<MockRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
+  const liveAbort = useRef<AbortController | null>(null);
 
   const go = useCallback((next: Screen) => {
     setScreen(next);
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, []);
 
+  const cancelLive = useCallback(() => {
+    if (liveAbort.current) {
+      liveAbort.current.abort();
+      liveAbort.current = null;
+    }
+    setLive(false);
+  }, []);
+
+  useEffect(() => () => cancelLive(), [cancelLive]);
+
   const chooseExample = useCallback(
     async (id: string) => {
       const example = exampleById(id);
       if (!example) return;
+      cancelLive();
       setBusy(true);
       setLoadError(null);
       setExampleId(id);
@@ -48,6 +70,9 @@ export function AppFlow() {
         if (id === "spc") {
           initialKnown = SPC_DEFAULT_KNOWN;
           base = await buildSpcRealRun({ state: "normal", anchors: toAnchors(initialKnown) });
+        } else if (id === "logger") {
+          initialKnown = LOGGER_DEFAULT_KNOWN;
+          base = await prepareLoggerRun(toAnchors(initialKnown), LOGGER_DEFAULT_NOTE);
         } else {
           base = example.build("normal");
           initialKnown = base.digest.anchors.map((a, i) => ({
@@ -70,7 +95,7 @@ export function AppFlow() {
         setBusy(false);
       }
     },
-    [go],
+    [cancelLive, go],
   );
 
   useEffect(() => {
@@ -79,6 +104,7 @@ export function AppFlow() {
   }, [chooseExample]);
 
   const chooseFiles = (files: PickedFile[]) => {
+    cancelLive();
     setExampleId(null);
     setCustomFiles(files);
     setKnown([]);
@@ -90,12 +116,86 @@ export function AppFlow() {
     go("prepare");
   };
 
+  const startLiveLogger = async (noteText: string, anchors: Anchor[]) => {
+    const files = loggerSampleFiles();
+    const displayNote = noteText.trim() || LOGGER_DEFAULT_NOTE;
+    let initial: MockRun;
+    try {
+      initial = await prepareLoggerRun(anchors, displayNote);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Could not start the run.");
+      return;
+    }
+    const controller = new AbortController();
+    liveAbort.current = controller;
+    const digest = initial.digest;
+    setRun(initial);
+    setLive(true);
+    go("workbench");
+
+    void runLoop({
+      files,
+      anchors,
+      note: noteText.trim() || undefined,
+      runId: `logger-${Date.now()}`,
+      propose: (request) => proposeViaApi(request, { signal: controller.signal }),
+      analysers: runAnalysersInWorkerSafe,
+      signal: controller.signal,
+      onRound: (round) => {
+        const mapped = mapLoopRound(round);
+        setRun((prev) =>
+          prev
+            ? {
+                ...prev,
+                rounds: [...prev.rounds, mapped],
+                ...(round.after ? { unexplainedPct: round.after.unexplainedPct, strongPct: round.after.strongPct } : {}),
+              }
+            : prev,
+        );
+      },
+      onAnalysis: (analysis) => {
+        setRun((prev) => (prev ? mergeAnalysisIntoRun(prev, analysis, files) : prev));
+      },
+    })
+      .then((result) => {
+        if (liveAbort.current !== controller) return;
+        const finalRun = buildRunFromLoop({
+          result,
+          files,
+          title: "Data logger",
+          kind: "Generated, level 1",
+          exampleId: "logger",
+          note: displayNote,
+          digest,
+          anchors,
+        });
+        setRun(finalRun);
+        setPreparedRun(finalRun);
+        setLive(false);
+        liveAbort.current = null;
+      })
+      .catch((error) => {
+        if (liveAbort.current !== controller) return;
+        setLive(false);
+        liveAbort.current = null;
+        setLoadError(error instanceof Error ? error.message : "The run failed.");
+      });
+  };
+
+  const runAnalysersInWorkerSafe = async (files: { name: string; bytes: Uint8Array }[], anchors: Anchor[]) =>
+    runAnalysersInWorker(files, anchors);
+
   const startRun = async () => {
+    cancelLive();
     setBusy(true);
     setLoadError(null);
     try {
       const anchors = toAnchors(known);
       const example = exampleId ? exampleById(exampleId) : undefined;
+      if (example?.id === "logger" && previewState === "normal") {
+        await startLiveLogger(note, anchors);
+        return;
+      }
       let next: MockRun;
       if (example?.id === "spc") {
         next = await buildSpcRealRun({ state: previewState, anchors, note: note.trim() || undefined });
@@ -121,6 +221,7 @@ export function AppFlow() {
   };
 
   const loadRecorded = async () => {
+    cancelLive();
     const example = exampleId ? exampleById(exampleId) : undefined;
     if (!example) return;
     const anchors = toAnchors(known);
@@ -182,6 +283,7 @@ export function AppFlow() {
   };
 
   const restart = () => {
+    cancelLive();
     setExampleId(null);
     setCustomFiles([]);
     setKnown([]);
@@ -213,7 +315,10 @@ export function AppFlow() {
         previewState={previewState}
         onPreviewState={setPreviewState}
         onStart={() => void startRun()}
-        onBack={() => go("start")}
+        onBack={() => {
+          cancelLive();
+          go("start");
+        }}
       />
     );
   }
@@ -222,7 +327,12 @@ export function AppFlow() {
     return (
       <Workbench
         run={run}
-        onBackPrepare={() => go("prepare")}
+        live={live}
+        onStopLive={() => liveAbort.current?.abort()}
+        onBackPrepare={() => {
+          cancelLive();
+          go("prepare");
+        }}
         onViewResult={() => go("result")}
         onLoadRecorded={() => void loadRecorded()}
         onRemoveUnrelated={removeUnrelated}

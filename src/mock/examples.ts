@@ -811,3 +811,8 @@ export function buildCustomRun(files: { name: string; bytes: Uint8Array }[], not
   };
   return { ...base, exports };
 }
+
+/** The generated logger files, exposed for the live proposal loop in the UI. */
+export function loggerSampleFiles(): { name: string; bytes: Uint8Array }[] {
+  return (loggerBase ??= buildLoggerBase()).files.map((f) => ({ name: f.name, bytes: f.bytes }));
+}

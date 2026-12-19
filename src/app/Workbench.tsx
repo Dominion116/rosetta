@@ -32,12 +32,16 @@ function rangeLabel(field: MockField): string {
 
 export function Workbench({
   run,
+  live = false,
+  onStopLive,
   onBackPrepare,
   onViewResult,
   onLoadRecorded,
   onRemoveUnrelated,
 }: {
   run: MockRun;
+  live?: boolean;
+  onStopLive?: () => void;
   onBackPrepare: () => void;
   onViewResult: () => void;
   onLoadRecorded: () => void;
@@ -55,6 +59,11 @@ export function Workbench({
   const runKey = `${run.exampleId}|${run.state}|${run.recorded ? "r" : "n"}|${rounds.length}|${run.files.map((f) => f.id).join(",")}`;
 
   useEffect(() => {
+    if (live) {
+      setRevealed(rounds.length);
+      setPlaying(false);
+      return;
+    }
     if (reduced) {
       setRevealed(rounds.length);
       setPlaying(false);
@@ -62,7 +71,7 @@ export function Workbench({
     }
     setRevealed(0);
     setPlaying(rounds.length > 0 && (run.state === "normal" || run.state === "budget"));
-  }, [runKey, reduced, rounds.length, run.state]);
+  }, [runKey, reduced, rounds.length, run.state, live]);
 
   useEffect(() => {
     if (!playing) return;
@@ -116,7 +125,7 @@ export function Workbench({
     return { rebuilt: training, total: training, heldOut: "waiting" as const, unexplainedPct: 100, strongPct: 0 };
   }, [complete, lastAccepted, revealed, run, training]);
 
-  const stoppedEarly = !playing && revealed < rounds.length && rounds.length > 0 && run.state !== "model-unavailable";
+  const stoppedEarly = !live && !playing && revealed < rounds.length && rounds.length > 0 && run.state !== "model-unavailable";
 
   const headerFields = file ? file.fields.filter((f) => f.record === undefined && f.type !== "pad") : [];
   const recordFields = file ? file.fields.filter((f) => f.record !== undefined) : [];
@@ -135,18 +144,21 @@ export function Workbench({
             <p className="eyebrow">
               Workbench · {run.kind}
               {run.engine === "real" && <span className="badge">Engine output</span>}
+              {live && <span className="badge">Live loop</span>}
               {run.recorded && <span className="badge badge--recorded">Recorded run</span>}
             </p>
             <h1 className="headline wb-title">{run.title}</h1>
             {run.engine === "real" && (
               <p className="muted wb-engine-note">
-                Fields, evidence levels and figures come from the RDL engine parsing the real SPC files. The proposal loop arrives in Phase D.
+                {run.exampleId === "spc"
+                  ? "Fields, evidence levels and figures come from the RDL engine parsing the real SPC files."
+                  : "Analysers run in a Web Worker, Nexus Auto proposes patches, and the RDL engine parses and rebuilds every training file before a patch is kept."}
               </p>
             )}
           </div>
           <div className="wb-controls">
-            {playing && (
-              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setPlaying(false)}>
+            {(playing || live) && (
+              <button type="button" className="btn btn--secondary btn--sm" onClick={live ? onStopLive : () => setPlaying(false)}>
                 Stop
               </button>
             )}
@@ -474,9 +486,9 @@ export function Workbench({
                   </p>
                 </li>
               ))}
-              {playing && revealed < rounds.length && (
+              {((playing && revealed < rounds.length) || (live && !complete)) && (
                 <li className="round round--pending" aria-live="polite">
-                  <span className="mono muted">Round {revealed + 1} is being proposed and checked…</span>
+                  <span className="mono muted">Round {rounds.length + 1} is being proposed and checked…</span>
                 </li>
               )}
             </ol>
