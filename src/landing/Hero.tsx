@@ -28,7 +28,7 @@ export function Hero() {
           <ArrowRight size={20} className="hero__arrow" />
           <p className="hero__step">Plain code rebuilds each file byte for byte to check it.</p>
           <p className="hero__aside">
-            <span className="muted">Proposals by</span> Fireworks Nexus Auto
+            <span className="muted">Proposals by</span> a language model, checked by code
           </p>
         </div>
       </div>

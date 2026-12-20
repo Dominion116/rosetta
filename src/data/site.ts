@@ -28,7 +28,7 @@ export const NAV: NavEntry[] = [
       { label: "Generated formats", href: "/#examples", description: "Formats made up for the benchmark" },
     ],
   },
-  { label: "Nexus", href: "/#nexus" },
+  { label: "Model", href: "/#nexus" },
   { label: "Docs", href: "/docs" },
   { label: "Workbench", href: "/app" },
 ];

@@ -95,7 +95,7 @@ export function Terms() {
           <section id="third-parties" className="docs-section">
             <h2 className="headline">Third-party services</h2>
             <p>
-              Rosetta relies on Vercel for hosting and serverless functions, Fireworks AI for model inference, GitHub for sample files and source hosting, and Google Fonts for typefaces. Your use of those services through Rosetta is also subject to their terms and privacy policies. Rosetta is not responsible for third-party outages, model behaviour or changes to third-party APIs.
+              Rosetta relies on Vercel for hosting and serverless functions, Anthropic or Fireworks AI for model inference, depending on how the server is configured, GitHub for sample files and source hosting, and Google Fonts for typefaces. Your use of those services through Rosetta is also subject to their terms and privacy policies. Rosetta is not responsible for third-party outages, model behaviour or changes to third-party APIs.
             </p>
           </section>
 

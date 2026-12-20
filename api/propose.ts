@@ -1,13 +1,18 @@
 /**
  * POST /api/propose
  *
- * Stateless Vercel function. Receives a digest from the browser loop, asks
- * Nexus Auto (Fireworks model "auto") for up to three description patches and
- * returns them with the model that served the call. The original files never
- * reach this function, and nothing here is logged or stored.
+ * Stateless Vercel function. Receives a digest from the browser loop, asks a
+ * language model for up to three description patches and returns them with the
+ * model that served the call. The original files never reach this function, and
+ * nothing here is logged or stored.
  *
- * The API key lives only in Vercel's environment as FIREWORKS_API_KEY and is
- * never returned in a response or written to a log.
+ * Provider, chosen per request from the environment:
+ * - ANTHROPIC_API_KEY set: Anthropic Messages API, model ANTHROPIC_MODEL
+ *   (default claude-sonnet-5-5).
+ * - otherwise FIREWORKS_API_KEY: Fireworks Nexus Auto (model "auto").
+ *
+ * Keys live only in Vercel's environment and are never returned in a response
+ * or written to a log. Model replies are not logged either.
  */
 import { z } from "zod";
 
@@ -16,6 +21,12 @@ declare const process: { env: Record<string, string | undefined> };
 const FIREWORKS_BASE =
   process.env.FIREWORKS_API_BASE ?? "https://api.fireworks.ai/inference/v1";
 const MODEL = "auto";
+const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
+// Models that accept server-side refusal fallbacks (fallbacks: "default").
+const ANTHROPIC_FALLBACK_MODELS = /^claude-(sonnet-5-5|opus-5-5|opus-5|fable-5(-1|-2)?)$/;
+const ANTHROPIC_FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_OUTPUT_TOKENS = 4096;
 const UPSTREAM_TIMEOUT_MS = 24_000;
@@ -91,7 +102,7 @@ function fail(status: number, code: ErrorCode, message: string, headers: Record<
 }
 
 // Best-effort per-visitor limit. A stateless serverless instance keeps this in memory,
-// so the real ceiling is still the Nexus Pro allowance shared with the coding agent.
+// so the real ceiling is still the provider's own allowance or spend limit.
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 40;
 const rateBuckets = new Map<string, number[]>();
@@ -194,6 +205,12 @@ function validateOutput(raw: unknown, mode: ProposeRequest["mode"]): Patch[] | n
   return patches;
 }
 
+type ChatTurn = { role: "user" | "assistant"; content: string };
+
+type Provider =
+  | { kind: "anthropic"; apiKey: string; model: string }
+  | { kind: "fireworks"; apiKey: string };
+
 type UpstreamResult =
   | {
       ok: true;
@@ -203,10 +220,37 @@ type UpstreamResult =
     }
   | { ok: false; response: Response };
 
-async function callUpstream(
-  apiKey: string,
-  messages: { role: "system" | "user" | "assistant"; content: string }[],
-): Promise<UpstreamResult> {
+const UNREACHABLE = "The model could not be reached. The analysers still work; try again in a moment.";
+const NO_ANSWER = "The model did not answer. The analysers still work; try again in a moment.";
+const UNREADABLE = "The model returned a reply Rosetta could not read.";
+const BUSY = "The model is busy right now. Wait a few seconds and try again.";
+const BUDGET =
+  "The model budget for this run is used up. Your best result so far is kept and can still be exported.";
+
+function unavailable(message: string, status = 502): UpstreamResult {
+  return { ok: false, response: fail(status, "model_unavailable", message) };
+}
+
+function pickProvider(): Provider | null {
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  if (anthropicKey) {
+    const model = process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_ANTHROPIC_MODEL;
+    return { kind: "anthropic", apiKey: anthropicKey, model };
+  }
+  const fireworksKey = process.env.FIREWORKS_API_KEY;
+  if (fireworksKey) return { kind: "fireworks", apiKey: fireworksKey };
+  return null;
+}
+
+function callUpstream(provider: Provider, system: string, turns: ChatTurn[]): Promise<UpstreamResult> {
+  return provider.kind === "anthropic"
+    ? callAnthropic(provider.apiKey, provider.model, system, turns)
+    : callFireworks(provider.apiKey, system, turns);
+}
+
+/* ---------------- Fireworks Nexus Auto (OpenAI-compatible) ---------------- */
+
+async function callFireworks(apiKey: string, system: string, turns: ChatTurn[]): Promise<UpstreamResult> {
   let upstream: Response;
   try {
     upstream = await fetch(`${FIREWORKS_BASE}/chat/completions`, {
@@ -217,65 +261,30 @@ async function callUpstream(
       },
       body: JSON.stringify({
         model: MODEL,
-        messages,
+        messages: [{ role: "system", content: system }, ...turns],
         max_tokens: MAX_OUTPUT_TOKENS,
       }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   } catch {
-    return {
-      ok: false,
-      response: fail(
-        503,
-        "model_unavailable",
-        "Nexus Auto could not be reached. The analysers still work; try again in a moment.",
-      ),
-    };
+    return unavailable(UNREACHABLE, 503);
   }
 
   if (!upstream.ok) {
     if (upstream.status === 429) {
-      return {
-        ok: false,
-        response: fail(
-          429,
-          "rate_limited",
-          "Nexus Auto is busy right now. Wait a few seconds and try again.",
-        ),
-      };
+      return { ok: false, response: fail(429, "rate_limited", BUSY) };
     }
     if (upstream.status === 402 || upstream.status === 403) {
-      return {
-        ok: false,
-        response: fail(
-          402,
-          "budget_exhausted",
-          "The model budget for this run is used up. Your best result so far is kept and can still be exported.",
-        ),
-      };
+      return { ok: false, response: fail(402, "budget_exhausted", BUDGET) };
     }
-    return {
-      ok: false,
-      response: fail(
-        502,
-        "model_unavailable",
-        "Nexus Auto did not answer. The analysers still work; try again in a moment.",
-      ),
-    };
+    return unavailable(NO_ANSWER);
   }
 
   let body: unknown;
   try {
     body = await upstream.json();
   } catch {
-    return {
-      ok: false,
-      response: fail(
-        502,
-        "model_unavailable",
-        "Nexus Auto returned a reply Rosetta could not read.",
-      ),
-    };
+    return unavailable(UNREADABLE);
   }
 
   const data = body as {
@@ -300,6 +309,98 @@ async function callUpstream(
   };
 }
 
+/* ---------------- Anthropic Messages API ---------------- */
+
+async function callAnthropic(
+  apiKey: string,
+  model: string,
+  system: string,
+  turns: ChatTurn[],
+): Promise<UpstreamResult> {
+  // The Messages API rejects empty text turns, so an empty earlier reply is dropped;
+  // consecutive user turns are then merged by the API into one.
+  const messages = turns.filter((turn) => turn.content.length > 0);
+  const useFallbacks = ANTHROPIC_FALLBACK_MODELS.test(model);
+  const headers: Record<string, string> = {
+    "x-api-key": apiKey,
+    "anthropic-version": ANTHROPIC_VERSION,
+    "content-type": "application/json",
+  };
+  if (useFallbacks) headers["anthropic-beta"] = ANTHROPIC_FALLBACK_BETA;
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(ANTHROPIC_URL, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        system,
+        messages,
+        // Low effort keeps thinking short so the JSON reply fits the output cap and timeout.
+        output_config: { effort: "low" },
+        ...(useFallbacks ? { fallbacks: "default" } : {}),
+      }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  } catch {
+    return unavailable(UNREACHABLE, 503);
+  }
+
+  if (!upstream.ok) return { ok: false, response: await mapAnthropicError(upstream) };
+
+  let body: unknown;
+  try {
+    body = await upstream.json();
+  } catch {
+    return unavailable(UNREADABLE);
+  }
+
+  const data = body as {
+    model?: unknown;
+    stop_reason?: unknown;
+    content?: { type?: unknown; text?: unknown }[];
+    usage?: { input_tokens?: unknown; output_tokens?: unknown };
+  };
+  // Only text blocks carry the answer; thinking blocks are skipped. A refusal or an
+  // empty reply is treated like unusable output and gets the one repair attempt.
+  const content =
+    data.stop_reason === "refusal" || !Array.isArray(data.content)
+      ? ""
+      : data.content
+          .filter((block) => block.type === "text" && typeof block.text === "string")
+          .map((block) => block.text as string)
+          .join("");
+
+  return {
+    ok: true,
+    content,
+    // The served model, which can differ from the requested one after a fallback.
+    model: typeof data.model === "string" && data.model ? data.model : model,
+    usage: {
+      input: typeof data.usage?.input_tokens === "number" ? data.usage.input_tokens : 0,
+      output: typeof data.usage?.output_tokens === "number" ? data.usage.output_tokens : 0,
+    },
+  };
+}
+
+async function mapAnthropicError(upstream: Response): Promise<Response> {
+  if (upstream.status === 429) return fail(429, "rate_limited", BUSY);
+  let message = "";
+  try {
+    const body = (await upstream.json()) as { error?: { message?: unknown } };
+    if (typeof body.error?.message === "string") message = body.error.message;
+  } catch {
+    // Unreadable error body: fall through to the status mapping below.
+  }
+  if (/credit balance/i.test(message)) return fail(402, "budget_exhausted", BUDGET);
+  // 401, 403, 5xx, 529 and anything else: the run stops and offers the recorded run.
+  return fail(502, "model_unavailable", NO_ANSWER);
+}
+
+/* ---------------- Handler ---------------- */
+
 export async function POST(request: Request): Promise<Response> {
   const started = performance.now();
 
@@ -313,8 +414,8 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const apiKey = process.env.FIREWORKS_API_KEY;
-  if (!apiKey) {
+  const provider = pickProvider();
+  if (!provider) {
     return fail(
       503,
       "model_unavailable",
@@ -349,12 +450,9 @@ export async function POST(request: Request): Promise<Response> {
   }
   const proposeRequest = parsed.data;
 
-  const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
-    { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: buildUserMessage(proposeRequest) },
-  ];
+  const turns: ChatTurn[] = [{ role: "user", content: buildUserMessage(proposeRequest) }];
 
-  const first = await callUpstream(apiKey, messages);
+  const first = await callUpstream(provider, SYSTEM_PROMPT, turns);
   if (!first.ok) return first.response;
 
   let usage = first.usage;
@@ -370,8 +468,8 @@ export async function POST(request: Request): Promise<Response> {
 
   if (!patches) {
     // One repair attempt, as allowed by PRD 11.2. The reply is not logged.
-    const repair = await callUpstream(apiKey, [
-      ...messages,
+    const repair = await callUpstream(provider, SYSTEM_PROMPT, [
+      ...turns,
       { role: "assistant", content },
       {
         role: "user",
@@ -397,7 +495,7 @@ export async function POST(request: Request): Promise<Response> {
     return fail(
       422,
       "bad_model_output",
-      "Nexus Auto did not return a usable patch. The current description is unchanged; try again.",
+      "The model did not return a usable patch. The current description is unchanged; try again.",
     );
   }
 

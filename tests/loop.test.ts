@@ -137,7 +137,7 @@ describe("proposal loop", () => {
     const result = await runLoop({
       files: format.files,
       propose: async () => {
-        const error = new Error("Nexus Auto did not return a usable patch.") as Error & { code: string };
+        const error = new Error("The model did not return a usable patch.") as Error & { code: string };
         error.code = "bad_model_output";
         throw error;
       },
