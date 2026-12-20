@@ -42,6 +42,51 @@ Rosetta reads files nobody can open any more. Drop in 3 to 10 files in an unknow
 - **Workbench:** https://rosetta-lake.vercel.app/app
 - **Design system:** https://rosetta-lake.vercel.app/design
 
+### Screenshots
+
+| Landing | Start |
+|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![Workbench start screen](docs/screenshots/start.png) |
+| **Prepare** | **Workbench** |
+| ![Prepare screen showing files, known values, note and digest](docs/screenshots/prepare.png) | ![Workbench with bytes, structure and rounds](docs/screenshots/workbench.png) |
+| **Result** | |
+| ![Result screen with figures, decoded table, chart and exports](docs/screenshots/result.png) | |
+
+Captured from the Galactic SPC spectra example on 20 December 2026.
+
+### How to test the app
+
+**In the browser (about two minutes).** Open https://rosetta-lake.vercel.app/app and pick an example:
+
+1. **Galactic SPC spectra** — opens on Prepare with 7 files, one held out. Check the "What will be sent to the model" panel shows the digest (findings, 48 of 4,096 hex bytes, known value, note). Click **Start the run**. On the Workbench, click a field or a byte to see the three registers highlight together; use the arrow keys in the hex view. **View result** shows four figures, the decoded table, the spectrum chart and CSV / JSON export buttons. Expected: 7 / 7 rebuilt, held-out passed, 0% unexplained.
+2. **Data logger** — this runs the live loop. It needs the deployed `/api/propose` (it will not work on a bare `npm run dev` without a key, unless `vercel dev` is running). After **Start the run**, rounds appear as Nexus Auto replies, with the model that served each one and how long it took. Expected: 5 / 5 rebuilt, held-out passed, 0% unexplained.
+3. **Instrument export** — a generated level 2 format with a length-prefixed name and a calibration table. This example uses a recorded run so it works offline; step through it the same way.
+4. **Your own files** — drop 3 to 10 files of the same unknown format, up to 1 MB each. Try 2 files (rejected: need at least 3), an empty file, an exact duplicate, and 11 files to see the validation messages. A valid custom upload currently opens a placeholder run marked no progress; only the **Data logger** example runs the live proposal loop.
+
+Things to check while clicking through:
+
+- **Evidence is never colour alone.** Every level has a colour, a pattern and a text label (Proven, Anchored, Consistent, Unexplained).
+- **Keyboard and reduced motion.** The hex view is reachable and usable with Tab and the arrow keys; with "reduce motion" turned on, animations stop.
+- **Responsive layout.** Narrow the window to phone width: the nav collapses into one menu and nothing scrolls sideways.
+- **States.** Prepare has a "Preview a state" selector (marked mock data) to open each designed state: no progress, compressed or encrypted, unrelated files, model unavailable, budget used up.
+- **Exports.** Download the CSV and JSON from Result and confirm the decoded values and evidence labels are present.
+
+**Automated checks (in a Codespace or with Node 24):**
+
+```bash
+npm test             # 36 unit and integration tests; live benchmark suites skip without PROPOSE_URL
+npm run typecheck    # TypeScript
+npm run build        # production bundle
+```
+
+Live loop check against the deployed API:
+
+```bash
+PROPOSE_URL=https://rosetta-lake.vercel.app/api/propose npm run bench:level1
+```
+
+### Example sets
+
 Three example sets are included:
 
 | Example | What it shows |

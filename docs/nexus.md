@@ -210,6 +210,14 @@ mobile CTA, loading states and form error states. Re-audited all routes at
   The owner changed the repository visibility to public on 19 December 2026;
   unauthenticated access to the repository page, README and CI badge returns 200.
 
+## 20 December 2026: README testing guide and screenshots
+
+Added a "How to test the app" section to the README (browser walkthrough of the
+three examples, validation checks, keyboard and responsive checks, automated
+commands) and five screenshots of the live app in `docs/screenshots/`
+(landing, start, prepare, workbench, result), captured from the Galactic SPC
+spectra example against the local dev server in the Codespace.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
