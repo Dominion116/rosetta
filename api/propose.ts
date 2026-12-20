@@ -6,10 +6,13 @@
  * model that served the call. The original files never reach this function, and
  * nothing here is logged or stored.
  *
- * Provider, chosen per request from the environment:
- * - ANTHROPIC_API_KEY set: Anthropic Messages API, model ANTHROPIC_MODEL
- *   (default claude-sonnet-5-5).
- * - otherwise FIREWORKS_API_KEY: Fireworks Nexus Auto (model "auto").
+ * Providers, tried in this order:
+ * 1. FIREWORKS_API_KEY: Fireworks Nexus Auto (model "auto"), the primary.
+ * 2. ANTHROPIC_API_KEY: Anthropic Messages API, model ANTHROPIC_MODEL
+ *    (default claude-sonnet-5-5). A backup only: it is called when Nexus Auto
+ *    cannot answer (unreachable, 5xx, rate limited or allowance used up), or
+ *    when no Fireworks key is configured. An unusable Nexus reply is not a
+ *    failure; it gets the normal repair attempt on Nexus.
  *
  * Keys live only in Vercel's environment and are never returned in a response
  * or written to a log. Model replies are not logged either.
@@ -231,21 +234,45 @@ function unavailable(message: string, status = 502): UpstreamResult {
   return { ok: false, response: fail(status, "model_unavailable", message) };
 }
 
-function pickProvider(): Provider | null {
+// Nexus Auto first; Anthropic only as the backup.
+function pickProviders(): Provider[] {
+  const providers: Provider[] = [];
+  const fireworksKey = process.env.FIREWORKS_API_KEY;
+  if (fireworksKey) providers.push({ kind: "fireworks", apiKey: fireworksKey });
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
   if (anthropicKey) {
     const model = process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_ANTHROPIC_MODEL;
-    return { kind: "anthropic", apiKey: anthropicKey, model };
+    providers.push({ kind: "anthropic", apiKey: anthropicKey, model });
   }
-  const fireworksKey = process.env.FIREWORKS_API_KEY;
-  if (fireworksKey) return { kind: "fireworks", apiKey: fireworksKey };
-  return null;
+  return providers;
 }
 
-function callUpstream(provider: Provider, system: string, turns: ChatTurn[]): Promise<UpstreamResult> {
+function callProvider(provider: Provider, system: string, turns: ChatTurn[]): Promise<UpstreamResult> {
   return provider.kind === "anthropic"
     ? callAnthropic(provider.apiKey, provider.model, system, turns)
     : callFireworks(provider.apiKey, system, turns);
+}
+
+/**
+ * Tries the providers in order, starting at `from`, and moves on only when a call
+ * fails outright. Returns the index of the provider that answered, so a repair
+ * attempt goes to the same one. If every provider fails, the last error is returned.
+ */
+async function callUpstream(
+  providers: Provider[],
+  from: number,
+  system: string,
+  turns: ChatTurn[],
+): Promise<UpstreamResult & { index: number }> {
+  let last: UpstreamResult & { index: number } = { ...unavailable(NO_ANSWER), index: from };
+  for (let index = from; index < providers.length; index++) {
+    const provider = providers[index];
+    if (!provider) continue;
+    const result = await callProvider(provider, system, turns);
+    last = { ...result, index };
+    if (result.ok) return last;
+  }
+  return last;
 }
 
 /* ---------------- Fireworks Nexus Auto (OpenAI-compatible) ---------------- */
@@ -414,8 +441,8 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const provider = pickProvider();
-  if (!provider) {
+  const providers = pickProviders();
+  if (providers.length === 0) {
     return fail(
       503,
       "model_unavailable",
@@ -452,7 +479,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const turns: ChatTurn[] = [{ role: "user", content: buildUserMessage(proposeRequest) }];
 
-  const first = await callUpstream(provider, SYSTEM_PROMPT, turns);
+  const first = await callUpstream(providers, 0, SYSTEM_PROMPT, turns);
   if (!first.ok) return first.response;
 
   let usage = first.usage;
@@ -468,7 +495,8 @@ export async function POST(request: Request): Promise<Response> {
 
   if (!patches) {
     // One repair attempt, as allowed by PRD 11.2. The reply is not logged.
-    const repair = await callUpstream(provider, SYSTEM_PROMPT, [
+    // It goes to the provider that answered, and falls back only if that call fails outright.
+    const repair = await callUpstream(providers, first.index, SYSTEM_PROMPT, [
       ...turns,
       { role: "assistant", content },
       {

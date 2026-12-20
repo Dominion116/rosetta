@@ -226,20 +226,25 @@ mid-word in the docs tables and aside.
 
 ## 20 December 2026: App can call Anthropic
 
-- `/api/propose` can now call Anthropic's Claude through the Messages API. If
-  `ANTHROPIC_API_KEY` is set in the deployment, every proposal call goes to
-  Anthropic, with the model from `ANTHROPIC_MODEL` (default
-  `claude-sonnet-5-5`), and the round trail records the model named in each
-  reply. Once that key is set, the app does not use Nexus.
-- Without `ANTHROPIC_API_KEY`, the Nexus Auto path is unchanged
-  (`FIREWORKS_API_KEY`, `model: "auto"`).
+- `/api/propose` can now call Anthropic's Claude through the Messages API, as
+  a backup only. Nexus Auto (`FIREWORKS_API_KEY`, `model: "auto"`) is still
+  called first. If Nexus cannot answer (unreachable, 5xx, rate limited or
+  allowance used up) and `ANTHROPIC_API_KEY` is set, the same request goes to
+  Claude (`ANTHROPIC_MODEL`, default `claude-sonnet-5-5`). An unusable Nexus
+  reply is repaired on Nexus, not sent to Claude. The round trail records the
+  model named in each reply, so any backup round shows a Claude model.
+- A first version of this change, merged earlier the same day (PR #25), made
+  Claude the main provider whenever the key was set. That was corrected before
+  any key was added (PR #26).
 - Error codes, the one repair attempt, the zod schemas, the per-visitor rate
   limit and the response shape are unchanged. Anthropic 429 maps to
   `rate_limited`, a "credit balance" error to `budget_exhausted`, and 401, 403,
   5xx and 529 to `model_unavailable`, which still offers the recorded run.
-- User-facing copy no longer says the app calls Nexus Auto.
+- Error messages in the workbench are provider-neutral, since a failure can
+  come from either provider. The landing page still names Nexus Auto as the
+  model that proposes, with Claude as the backup.
 - The benchmark in the README was measured on Nexus Auto on 19 December and is
-  labelled as such; it has not been rerun on Claude.
+  labelled as such; no benchmark call went to Claude.
 - The coding agent that wrote this change was and remains Claude Code on Nexus
   Auto.
 
