@@ -41,7 +41,7 @@ export function Privacy() {
           <section id="summary" className="docs-section">
             <h2 className="headline">Summary</h2>
             <p>
-              Rosetta is a buildathon project that decodes unknown binary file formats and proves every byte. The workbench runs in your browser. Your original files are never uploaded to Rosetta's server. For each proposal round, the browser sends a bounded digest to Rosetta's server, which forwards it to Fireworks to ask a language model for a description patch.
+              Rosetta is a buildathon project that decodes unknown binary file formats and proves every byte. The workbench runs in your browser. Your original files are never uploaded to Rosetta's server. For each proposal round, the browser sends a bounded digest to Rosetta's server, which forwards it to the configured model provider (Anthropic or Fireworks) to ask a language model for a description patch.
             </p>
             <div className="docs-callout">
               <strong>In one sentence:</strong> your files stay on your device, and only up to 4 KB of hex excerpts per round, with findings, field names, known values and your note, are sent to the model.
@@ -110,8 +110,13 @@ export function Privacy() {
                     <td>Standard request metadata such as IP address, user agent and request time, needed to deliver and protect the service, under Vercel's own terms.</td>
                   </tr>
                   <tr>
+                    <td>Anthropic</td>
+                    <td>When the server is configured with an Anthropic key and a proposal round calls Claude.</td>
+                    <td>The digest described above, sent from the server to Anthropic's Messages API under Anthropic's terms and privacy policy.</td>
+                  </tr>
+                  <tr>
                     <td>Fireworks AI</td>
-                    <td>When a proposal round calls Nexus Auto (<code>model: "auto"</code>).</td>
+                    <td>When no Anthropic key is configured and a proposal round calls Nexus Auto (<code>model: "auto"</code>).</td>
                     <td>The digest described above, sent from the server to Fireworks' inference API under Fireworks' terms and privacy policy.</td>
                   </tr>
                   <tr>
@@ -132,7 +137,7 @@ export function Privacy() {
           <section id="retention" className="docs-section">
             <h2 className="headline">Retention and security</h2>
             <p>
-              Rosetta's server stores nothing from a run. Request metadata processed by Vercel and any processing by Fireworks are retained under those providers' policies. The Fireworks API key lives only in the deployment environment and is never sent to the browser, logged or included in a response.
+              Rosetta's server stores nothing from a run. Request metadata processed by Vercel and any processing by Anthropic or Fireworks are retained under those providers' policies. The model provider's API key lives only in the deployment environment and is never sent to the browser, logged or included in a response.
             </p>
             <p>
               Because the service is a demonstration with no account system, do not use it for confidential, regulated or personal data.

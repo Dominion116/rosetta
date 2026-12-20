@@ -275,7 +275,7 @@ export function Prepare({
               <span className="badge">Round 1</span>
             </div>
             <p className="muted panel__note">
-              This is the digest for the first round. Your original files never leave the browser. Up to 4 KB of hex excerpts per round, with findings, field names and your note, are sent to Nexus Auto.
+              This is the digest for the first round. Your original files never leave the browser. Up to 4 KB of hex excerpts per round, with findings, field names and your note, are sent to the model.
             </p>
 
             <div className="digest-block">

@@ -46,7 +46,7 @@ export async function proposeViaApi(
   } catch (error) {
     if (error instanceof ProposeError) throw error;
     if (options.signal?.aborted) throw new ProposeError("aborted", "The run was stopped.");
-    throw new ProposeError("model_unavailable", "Nexus Auto could not be reached. Check your connection and try again.");
+    throw new ProposeError("model_unavailable", "The model could not be reached. Check your connection and try again.");
   } finally {
     windowlessClearTimeout(timeout);
     options.signal?.removeEventListener("abort", onAbort);

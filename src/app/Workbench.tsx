@@ -161,7 +161,7 @@ export function Workbench({
               <p className="muted wb-engine-note">
                 {run.exampleId === "spc"
                   ? "Fields, evidence levels and figures come from the RDL engine parsing the real SPC files."
-                  : "Analysers run in a Web Worker, Nexus Auto proposes patches, and the RDL engine parses and rebuilds every training file before a patch is kept."}
+                  : "Analysers run in a Web Worker, a language model proposes patches, and the RDL engine parses and rebuilds every training file before a patch is kept."}
               </p>
             )}
           </div>
@@ -250,7 +250,7 @@ export function Workbench({
         <div className="state-banner container" role="status">
           <div className="state-banner__body">
             <h2 className="state-banner__title">Model unavailable</h2>
-            <p>The analysers still work. Nexus Auto could not be reached, so no proposals were made. You can open the recorded run of this example, clearly labelled Recorded run.</p>
+            <p>The analysers still work. The model could not be reached, so no proposals were made. You can open the recorded run of this example, clearly labelled Recorded run.</p>
             {run.exampleId !== "custom" ? (
               <button type="button" className="btn btn--primary btn--sm" onClick={onLoadRecorded}>
                 Open recorded run

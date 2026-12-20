@@ -224,6 +224,25 @@ became its own grid item and the text broke into vertical columns. Steps now use
 a positioned counter. Also stopped `checksum` and loop-constant labels wrapping
 mid-word in the docs tables and aside.
 
+## 20 December 2026: App can call Anthropic
+
+- `/api/propose` can now call Anthropic's Claude through the Messages API. If
+  `ANTHROPIC_API_KEY` is set in the deployment, every proposal call goes to
+  Anthropic, with the model from `ANTHROPIC_MODEL` (default
+  `claude-sonnet-5-5`), and the round trail records the model named in each
+  reply. Once that key is set, the app does not use Nexus.
+- Without `ANTHROPIC_API_KEY`, the Nexus Auto path is unchanged
+  (`FIREWORKS_API_KEY`, `model: "auto"`).
+- Error codes, the one repair attempt, the zod schemas, the per-visitor rate
+  limit and the response shape are unchanged. Anthropic 429 maps to
+  `rate_limited`, a "credit balance" error to `budget_exhausted`, and 401, 403,
+  5xx and 529 to `model_unavailable`, which still offers the recorded run.
+- User-facing copy no longer says the app calls Nexus Auto.
+- The benchmark in the README was measured on Nexus Auto on 19 December and is
+  labelled as such; it has not been rerun on Claude.
+- The coding agent that wrote this change was and remains Claude Code on Nexus
+  Auto.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |

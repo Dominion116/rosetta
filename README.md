@@ -28,7 +28,7 @@ Rosetta reads files nobody can open any more. Drop in 3 to 10 files in an unknow
 
 ## What it does
 
-- **Works out the layout.** Analysers in a Web Worker look for record periods, counts, size relations, offsets, checksums, timestamps, number types, strings and known values. Nexus Auto combines those findings into a description patch.
+- **Works out the layout.** Analysers in a Web Worker look for record periods, counts, size relations, offsets, checksums, timestamps, number types, strings and known values. A language model (Claude through the Anthropic API, or Fireworks Nexus Auto, depending on the server's configuration) combines those findings into a description patch.
 - **Proves every byte.** The RDL engine parses and rebuilds every training sample. Any mismatch rejects the patch and becomes a counterexample for the next round.
 - **Shows the evidence.** Each byte is Proven, Anchored, Consistent or Unexplained — with a colour, a pattern and a text label, never colour alone.
 - **Keeps one file back.** With four or more samples, the held-out file is never shown to the model or the analysers during the search.
@@ -59,7 +59,7 @@ Captured from the Galactic SPC spectra example on 20 December 2026.
 **In the browser (about two minutes).** Open https://rosetta-lake.vercel.app/app and pick an example:
 
 1. **Galactic SPC spectra** — opens on Prepare with 7 files, one held out. Check the "What will be sent to the model" panel shows the digest (findings, 48 of 4,096 hex bytes, known value, note). Click **Start the run**. On the Workbench, click a field or a byte to see the three registers highlight together; use the arrow keys in the hex view. **View result** shows four figures, the decoded table, the spectrum chart and CSV / JSON export buttons. Expected: 7 / 7 rebuilt, held-out passed, 0% unexplained.
-2. **Data logger** — this runs the live loop. It needs the deployed `/api/propose` (it will not work on a bare `npm run dev` without a key, unless `vercel dev` is running). After **Start the run**, rounds appear as Nexus Auto replies, with the model that served each one and how long it took. Expected: 5 / 5 rebuilt, held-out passed, 0% unexplained.
+2. **Data logger** — this runs the live loop. It needs the deployed `/api/propose` (it will not work on a bare `npm run dev` without a key, unless `vercel dev` is running). After **Start the run**, rounds appear as the model replies, with the model that served each one and how long it took. Expected: 5 / 5 rebuilt, held-out passed, 0% unexplained.
 3. **Instrument export** — a generated level 2 format with a length-prefixed name and a calibration table. This example uses a recorded run so it works offline; step through it the same way.
 4. **Your own files** — drop 3 to 10 files of the same unknown format, up to 1 MB each. Try 2 files (rejected: need at least 3), an empty file, an exact duplicate, and 11 files to see the validation messages. A valid custom upload currently opens a placeholder run marked no progress; only the **Data logger** example runs the live proposal loop.
 
@@ -74,7 +74,7 @@ Things to check while clicking through:
 **Automated checks (in a Codespace or with Node 24):**
 
 ```bash
-npm test             # 36 unit and integration tests; live benchmark suites skip without PROPOSE_URL
+npm test             # 49 unit and integration tests; live benchmark suites skip without PROPOSE_URL
 npm run typecheck    # TypeScript
 npm run build        # production bundle
 ```
@@ -92,7 +92,7 @@ Three example sets are included:
 | Example | What it shows |
 |---|---|
 | **Galactic SPC spectra** | 7 real spectrometer files decoded with a handwritten RDL. Files are fetched at runtime from their source repository. |
-| **Data logger** | A generated level 1 format. Runs the live loop: analysers in the worker, Nexus Auto through `/api/propose`, engine checks in the browser. |
+| **Data logger** | A generated level 1 format. Runs the live loop: analysers in the worker, the configured model through `/api/propose`, engine checks in the browser. |
 | **Instrument export** | A generated level 2 format with a length-prefixed name and a calibration table. |
 
 ## How the proof works
@@ -108,7 +108,7 @@ The score is average byte points (E0 = 0, E1 = 1, E2 = 2, E3 = 3) minus `0.002 �
 
 ```
 samples ──► Analyse ──► Propose ──► Check ──► Keep or reject ──┐
-              (code)    (Nexus Auto)  (code)      (code)        │
+              (code)      (model)     (code)      (code)        │
                             ▲                                  │
                             └── counterexamples + what is left ┘
                                                    │
@@ -124,7 +124,10 @@ See [`examples/spc/spc.rdl.json`](examples/spc/spc.rdl.json) for a complete desc
 
 ## Benchmark results (PRD 13.2)
 
-Run on 19 December 2026 (17:12 UTC) against the production `POST /api/propose`, with six seeded generated formats (two per level), five samples each and the last sample held out. No hints or anchors were given. Settings: model `auto`, at most 12 rounds, stop after 3 rounds without progress. Raw results are in [`bench/results/latest.json`](bench/results/latest.json). This was the second run that day; results vary between runs because Nexus Auto chooses different models. In the earlier run `level2b-31` decoded exactly but with wrong root borders; in this run it failed.
+> [!NOTE]
+> These results were measured on **Fireworks Nexus Auto** (`model: "auto"`), before `/api/propose` could call Anthropic. They have not been rerun on Claude.
+
+Run on 19 December 2026 (17:12 UTC) against the production `POST /api/propose` while it used Nexus Auto, with six seeded generated formats (two per level), five samples each and the last sample held out. No hints or anchors were given. Settings: model `auto`, at most 12 rounds, stop after 3 rounds without progress. Raw results are in [`bench/results/latest.json`](bench/results/latest.json). This was the second run that day; results vary between runs because Nexus Auto chooses different models. In the earlier run `level2b-31` decoded exactly but with wrong root borders; in this run it failed.
 
 | Format | Level | Analysers only | Nexus Auto |
 |---|---|---|---|
@@ -153,7 +156,7 @@ Other verified checks:
 |---|---|
 | Real SPC spectra (7 files, handwritten RDL) | Rebuilt 7 / 7; held-out `MERC.SPC` passed; 0% unexplained; 0.5% proven or anchored. |
 | Data logger live loop (production UI) | Rebuilt 5 / 5; held-out passed; 0% unexplained; 14.5% proven or anchored. |
-| Engine and loop tests | 36 passing in CI (`npm test`); the two live benchmark suites are skipped unless `PROPOSE_URL` is set. |
+| Engine, loop and API tests | 49 passing in CI (`npm test`); the two live benchmark suites are skipped unless `PROPOSE_URL` is set. |
 
 ## Getting started
 
@@ -178,14 +181,18 @@ The SPC sample files are downloaded at runtime and in tests (cached under `tests
 
 ### Environment
 
-`POST /api/propose` needs one server-side environment variable:
+`POST /api/propose` picks its model provider from server-side environment variables. If `ANTHROPIC_API_KEY` is set, it calls Anthropic; otherwise it calls Nexus Auto with `FIREWORKS_API_KEY`. With neither set, it returns `model_unavailable`.
 
 | Variable | Purpose |
 |---|---|
-| `FIREWORKS_API_KEY` | Nexus Pro key from the buildathon pass (`fw_…`) used to call Nexus Auto (`model: "auto"`). App calls worked on it in practice and draw on the same Nexus Pro allowance as the coding agent. Set it in Vercel's environment settings for deployments. |
+| `ANTHROPIC_API_KEY` | Optional. When set, `/api/propose` calls the Anthropic Messages API instead of Nexus Auto, and calls are billed to that Anthropic account. |
+| `ANTHROPIC_MODEL` | Optional. The Claude model to call when `ANTHROPIC_API_KEY` is set. Default `claude-sonnet-5-5`. The round trail records the model named in each reply. |
+| `FIREWORKS_API_KEY` | Used only when `ANTHROPIC_API_KEY` is not set. Nexus Pro key from the buildathon pass (`fw_…`) used to call Nexus Auto (`model: "auto"`). App calls worked on it in practice and draw on the same Nexus Pro allowance as the coding agent. |
+
+Set them in Vercel's environment settings for deployments.
 
 > [!WARNING]
-> Never commit the Fireworks key. The server never logs prompts, excerpts, notes or the key.
+> Never commit the Anthropic or Fireworks key. The server never logs prompts, excerpts, notes or the key.
 
 ## Architecture
 
@@ -206,7 +213,7 @@ The loop runs in the browser and the server is stateless. Files stay in the brow
 ### Project layout
 
 ```
-api/propose.ts          stateless Vercel function calling Nexus Auto
+api/propose.ts          stateless Vercel function calling Anthropic or Nexus Auto
 src/engine/             RDL types, parser, writer, checksums, evidence, score
 src/analyse/            analysers and Web Worker runner
 src/loop/               digest, patch application, controller, API client, run adapter
@@ -228,22 +235,22 @@ docs/ground-truth-spc.md  SPC layout notes (never sent to the model)
 - **Files stay in the browser.** Only bounded digests leave it.
 - **Stateless server.** No database, no logging of excerpts, notes or prompts.
 - **Bounded work.** 1 MB per file, 100,000 array items, nesting depth 8 and a 2-second parse limit.
-- **Per-visitor rate limit.** `/api/propose` allows 40 requests per 10 minutes per visitor address. The limit is kept in memory on each stateless function instance, so it is best effort; the real ceiling is the Nexus Pro allowance shared with the coding agent.
-- **Shared Nexus Pro allowance.** The key in Vercel's `FIREWORKS_API_KEY` is a Nexus Pro key from the buildathon pass, not a Fireworks platform key. App calls to `/api/propose` worked on it in practice and draw on the same Nexus Pro allowance as the coding agent. That is what happened in testing, not a statement that Fireworks has approved this use. See [`docs/nexus.md`](docs/nexus.md).
+- **Per-visitor rate limit.** `/api/propose` allows 40 requests per 10 minutes per visitor address. The limit is kept in memory on each stateless function instance, so it is best effort; the real ceiling is the provider's own allowance or spend limit.
+- **Provider and cost.** With `ANTHROPIC_API_KEY` set, digests go to Anthropic and calls are billed to that Anthropic account. Without it, the key in Vercel's `FIREWORKS_API_KEY` is a Nexus Pro key from the buildathon pass, not a Fireworks platform key. App calls to `/api/propose` worked on it in practice and draw on the same Nexus Pro allowance as the coding agent. That is what happened in testing, not a statement that Fireworks has approved this use. See [`docs/nexus.md`](docs/nexus.md).
 
 ## Nexus
 
 Rosetta is an entry for the **Fireworks Ultra-fast Buildathon** (Indie track, Open + closed model option).
 
 - **Building Rosetta:** the code was written with Claude Code connected to Nexus Auto. The coding agent session was served by `deepseek-v4p1-flash-1214-ultrafast`.
-- **Inside Rosetta:** `/api/propose` calls Nexus Auto (`model: "auto"`) and records the served `model`, token use and time in the round trail. Live app calls were served by `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3`.
+- **Inside Rosetta:** until 20 December 2026, `/api/propose` called Nexus Auto (`model: "auto"`); live app calls and the benchmark above were served by `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3`. Since 20 December it calls Anthropic's Claude when `ANTHROPIC_API_KEY` is set, and falls back to Nexus Auto only when that key is absent. Either way, the round trail records the served `model`, token use and time.
 
 ## AI assistance
 
 - The PRD, handover and SPC research notes were drafted with Claude on 16–18 December, before Nexus was connected. None of that is code.
 - The repository setup, landing page and Codespaces container were done before Nexus was connected.
 - Rosetta's code was written with Claude Code connected to Nexus Auto; the coding agent session was served by `deepseek-v4p1-flash-1214-ultrafast`.
-- Live calls from the app to `/api/propose` were served by `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3`.
+- Live calls from the app to `/api/propose` were served by `deepseek-v4p1-flash-1214-ultrafast` and `glm-5p3` while it used Nexus Auto. With `ANTHROPIC_API_KEY` set, app calls go to Claude (`ANTHROPIC_MODEL`, default `claude-sonnet-5-5`); the coding agent was and remains Nexus Auto.
 - Daily tasks, models and changes are recorded in [`docs/nexus.md`](docs/nexus.md).
 
 ## Credits
