@@ -2,7 +2,7 @@ import { CheckIcon, CrossIcon } from "../components/Icons";
 
 const STEPS: { name: string; by: "Code" | "Model"; text: string }[] = [
   { name: "Analyse", by: "Code", text: "Eleven analysers look for strings, counts, sizes, record lengths, checksums, timestamps and the values you typed in." },
-  { name: "Propose", by: "Model", text: "A language model reads a short digest, never your whole files, and proposes up to three changes to the description." },
+  { name: "Propose", by: "Model", text: "Fireworks Nexus Auto reads a short digest, never your whole files, and proposes up to three changes to the description." },
   { name: "Check", by: "Code", text: "Each proposal parses and rebuilds every sample. One wrong byte rejects it, with the offset and the field to blame." },
   { name: "Keep or reject", by: "Code", text: "A proposal survives only if it explains more bytes, or explains them with stronger evidence." },
   { name: "Held-out test", by: "Code", text: "With four or more samples, one is kept back from everything until the end. It has to rebuild too." },

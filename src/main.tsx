@@ -35,7 +35,7 @@ const META: Record<string, PageMeta> = {
   },
   "/app": {
     title: "Workbench · Rosetta",
-    description: "Drop 3 to 10 files in an unknown binary format. Analysers and a language model propose a layout; the RDL engine rebuilds every byte to prove it.",
+    description: "Drop 3 to 10 files in an unknown binary format. Analysers and Nexus Auto propose a layout; the RDL engine rebuilds every byte to prove it.",
   },
   "/docs": {
     title: "Documentation · Rosetta",

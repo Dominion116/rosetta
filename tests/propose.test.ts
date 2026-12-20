@@ -56,10 +56,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("POST /api/propose with ANTHROPIC_API_KEY", () => {
+describe("POST /api/propose with only ANTHROPIC_API_KEY", () => {
   beforeEach(() => {
     process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
-    process.env.FIREWORKS_API_KEY = "test-fireworks-key";
   });
 
   it("calls the Messages API with the system field and returns the served model", async () => {
@@ -129,6 +128,72 @@ describe("POST /api/propose with ANTHROPIC_API_KEY", () => {
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     const response = await POST(request());
     expect(response.status).toBe(503);
+    expect(((await response.json()) as { error: string }).error).toBe("model_unavailable");
+  });
+});
+
+function nexusReply(text: string): Response {
+  return Response.json({
+    model: "accounts/fireworks/models/served-model",
+    choices: [{ message: { content: text } }],
+    usage: { prompt_tokens: 10, completion_tokens: 5 },
+  });
+}
+
+function calledUrls(): string[] {
+  return fetchMock.mock.calls.map((call) => String(call[0]));
+}
+
+describe("POST /api/propose with both keys: Nexus Auto first, Anthropic as backup", () => {
+  beforeEach(() => {
+    process.env.FIREWORKS_API_KEY = "test-fireworks-key";
+    process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+  });
+
+  it("uses Nexus Auto and never calls Anthropic when Nexus answers", async () => {
+    fetchMock.mockResolvedValueOnce(nexusReply(PATCH_JSON));
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { model: string }).model).toBe("accounts/fireworks/models/served-model");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(calledUrls()[0]).toMatch(/\/chat\/completions$/);
+  });
+
+  it.each([
+    ["a 503", () => Response.json({ error: "down" }, { status: 503 })],
+    ["a 429", () => Response.json({ error: "busy" }, { status: 429 })],
+    ["a used-up allowance (402)", () => Response.json({ error: "budget" }, { status: 402 })],
+  ])("falls back to Anthropic after %s from Nexus Auto", async (_label, nexusFailure) => {
+    fetchMock.mockResolvedValueOnce(nexusFailure()).mockResolvedValueOnce(anthropicReply(PATCH_JSON));
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { model: string }).model).toBe("claude-sonnet-5-5");
+    expect(calledUrls()).toEqual([
+      "https://api.fireworks.ai/inference/v1/chat/completions",
+      "https://api.anthropic.com/v1/messages",
+    ]);
+  });
+
+  it("falls back to Anthropic when Nexus Auto cannot be reached", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed")).mockResolvedValueOnce(anthropicReply(PATCH_JSON));
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { model: string }).model).toBe("claude-sonnet-5-5");
+  });
+
+  it("repairs an unusable Nexus reply on Nexus, without calling Anthropic", async () => {
+    fetchMock.mockResolvedValueOnce(nexusReply("not json")).mockResolvedValueOnce(nexusReply(PATCH_JSON));
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(calledUrls().every((url) => url.endsWith("/chat/completions"))).toBe(true);
+  });
+
+  it("returns the backup's error when both providers fail", async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ error: "down" }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ error: { message: "Overloaded" } }, { status: 529 }));
+    const response = await POST(request());
+    expect(response.status).toBe(502);
     expect(((await response.json()) as { error: string }).error).toBe("model_unavailable");
   });
 });

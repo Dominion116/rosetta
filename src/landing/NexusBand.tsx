@@ -10,12 +10,12 @@ export function NexusBand() {
     <section id="nexus" className="band" aria-labelledby="nexus-title">
       <div className="container band__inner">
         <div className="band__text">
-          <p className="eyebrow band__eyebrow">The model</p>
+          <p className="eyebrow band__eyebrow">Fireworks Nexus</p>
           <h2 id="nexus-title" className="display-md band__title">
             Any model may propose. None of them gets the last word.
           </h2>
           <p className="band__lede">
-            Proposals come from the model the server is configured with: Anthropic's Claude, or Fireworks Nexus Auto, which sends each request to a suitable open or closed model. Rosetta itself was built with a coding agent on Nexus Auto. Prompts are written to work on whichever model answers, and every
+            Proposals come from Nexus Auto, which sends each request to a suitable model, open or closed. If Nexus cannot answer, the server can fall back to Anthropic's Claude. Prompts are written to work on whichever model answers, and every
             answer goes through the same rebuild.
           </p>
         </div>

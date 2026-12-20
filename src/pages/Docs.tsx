@@ -357,7 +357,7 @@ byte points: E0 = 0, E1 = 1, E2 = 2, E3 = 3`}</code></pre>
           <section id="api" className="docs-section">
             <h2 className="headline">POST /api/propose</h2>
             <p>
-              The server is a single stateless Vercel function. It validates the digest with zod and calls the configured provider: the Anthropic Messages API when <code>ANTHROPIC_API_KEY</code> is set (model from <code>ANTHROPIC_MODEL</code>, default <code>claude-sonnet-5-5</code>), otherwise Fireworks Nexus Auto (model <code>auto</code>) with <code>FIREWORKS_API_KEY</code>. It asks for JSON patches and allows one repair attempt. It does not log excerpts, notes, prompts or the API key.
+              The server is a single stateless Vercel function. It validates the digest with zod and calls Fireworks Nexus Auto (model <code>auto</code>) with <code>FIREWORKS_API_KEY</code>. If Nexus cannot answer (unreachable, 5xx, rate limited or allowance used up) and <code>ANTHROPIC_API_KEY</code> is set, the same request goes to the Anthropic Messages API as a backup (model from <code>ANTHROPIC_MODEL</code>, default <code>claude-sonnet-5-5</code>). The <code>model</code> field names whichever model answered. It asks for JSON patches and allows one repair attempt. It does not log excerpts, notes, prompts or the API key.
             </p>
             <h3 className="docs-subhead">Request</h3>
             <ul className="docs-list">
@@ -427,7 +427,7 @@ PROPOSE_URL=https://rosetta-lake.vercel.app/api/propose npm run bench:level1`}</
           <section id="privacy" className="docs-section">
             <h2 className="headline">Privacy and cost</h2>
             <p>
-              Original files never leave the browser. Up to 4 KB of hex excerpts per round, with findings, field names and the user's note, are sent to the model. The server stores nothing. When <code>ANTHROPIC_API_KEY</code> is set, the digest goes to Anthropic and calls are billed to that Anthropic account. Otherwise it goes to Fireworks Nexus Auto: the key in <code>FIREWORKS_API_KEY</code> is a Nexus Pro key from the buildathon pass, and app calls on it draw on the same Nexus Pro allowance as the coding agent. Fireworks has not approved this use. Either way, the rate limit and output cap stay in place.
+              Original files never leave the browser. Up to 4 KB of hex excerpts per round, with findings, field names and the user's note, are sent to the model. The server stores nothing. The digest goes to Fireworks Nexus Auto: the key in <code>FIREWORKS_API_KEY</code> is a Nexus Pro key from the buildathon pass, and app calls on it draw on the same Nexus Pro allowance as the coding agent. Fireworks has not approved this use. Only when Nexus cannot answer and <code>ANTHROPIC_API_KEY</code> is set does the digest go to Anthropic, billed to that Anthropic account. Either way, the rate limit and output cap stay in place.
             </p>
             <p>
               See the <a className="link" href="/privacy">Privacy page</a> and <a className="link" href="/terms">Terms of Service</a> for the full plain-language text.
