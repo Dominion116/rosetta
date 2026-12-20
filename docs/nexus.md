@@ -218,6 +218,12 @@ commands) and five screenshots of the live app in `docs/screenshots/`
 (landing, start, prepare, workbench, result), captured from the Galactic SPC
 spectra example against the local dev server in the Codespace.
 
+Fixed a layout bug on `/docs`: the numbered steps in Quick start and Proposal
+loop were CSS grid containers, so each inline fragment (text, `code`, `strong`)
+became its own grid item and the text broke into vertical columns. Steps now use
+a positioned counter. Also stopped `checksum` and loop-constant labels wrapping
+mid-word in the docs tables and aside.
+
 ## Model trail
 
 | Date | Session | Model reported | What it did |
